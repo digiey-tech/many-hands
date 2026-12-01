@@ -55,6 +55,10 @@ export async function aiSearch(question, { members, issues, tasks, me }) {
     if (/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled/i.test(text)) {
       throw Object.assign(error, { friendly: 'AI search isn\'t switched on for this app yet. An organizer needs to enable Firebase AI Logic in the Firebase console.' });
     }
+    // App Check is enforced for AI Logic, but this app doesn't send App Check tokens.
+    if (/App Check/i.test(text)) {
+      throw Object.assign(error, { friendly: 'AI search is blocked by Firebase App Check. An organizer needs to turn off App Check enforcement for AI Logic in the Firebase console.' });
+    }
     if (/quota|429|RESOURCE_EXHAUSTED/i.test(text)) {
       throw Object.assign(error, { friendly: 'AI search is busy right now. Wait a minute and try again.' });
     }

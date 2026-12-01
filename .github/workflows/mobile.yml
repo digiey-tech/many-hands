@@ -1,0 +1,105 @@
+name: Build mobile apps
+
+# Builds the Flutter app in mobile/ for Android (signed APK) and iOS (unsigned IPA) and publishes both
+# on the GitHub release tagged "app", so the download links never change:
+#   https://github.com/<owner>/<repo>/releases/download/app/many-hands.apk
+#   https://github.com/<owner>/<repo>/releases/download/app/many-hands.ipa
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.5
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      # The release key lives only in repository secrets. Every build is signed with the same key,
+      # so a new APK installs over an older one.
+      - name: Restore signing key
+        env: { ANDROID_KEYSTORE_BASE64: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}' }
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the APK is signed with a throwaway debug key."
+          fi
+      - name: Build APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'
+          ANDROID_KEY_PASSWORD: '${{ secrets.ANDROID_KEY_PASSWORD }}'
+          ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}'
+        run: |
+          flutter build apk --release --build-number ${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/many-hands.apk"
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: many-hands.apk }
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      # Unsigned: no Apple Developer account. Testers sign it for their own phone with
+      # AltStore or Sideloadly (see mobile/README.md).
+      - name: Build unsigned IPA
+        run: |
+          flutter build ios --release --no-codesign --build-number ${{ github.run_number }}
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/many-hands.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with: { name: ios, path: many-hands.ipa }
+
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { merge-multiple: true }
+      - name: Publish to the "app" release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          NOTES="Build ${{ github.run_number }} from ${GITHUB_SHA::7}.
+
+          Android: download many-hands.apk on your phone and open it (allow installs from your browser when asked).
+          iPhone: many-hands.ipa is unsigned. Install it with AltStore or Sideloadly using your own Apple ID; see mobile/README.md."
+          if gh release view app >/dev/null 2>&1; then
+            gh release edit app --title "Many Hands mobile app (build ${{ github.run_number }})" --notes "$NOTES"
+          else
+            gh release create app --title "Many Hands mobile app (build ${{ github.run_number }})" --notes "$NOTES" --latest
+          fi
+          gh release upload app many-hands.apk many-hands.ipa --clobber
