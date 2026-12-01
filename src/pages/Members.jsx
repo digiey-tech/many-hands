@@ -7,6 +7,8 @@ import { filterMembers } from '../lib/filter.js';
 import { TopBar } from '../components/Layout.jsx';
 import { Avatar } from '../components/ui.jsx';
 import { displayPhone } from '../lib/phone.js';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 export default function Members() {
   const { user } = useAuth();
@@ -35,16 +37,18 @@ export default function Members() {
           {members.length > 0 && (
             <div className="list-tools member-tools" role="search">
               <label className="sr-only" htmlFor="member-search">Search members by name, email or phone</label>
-              <input
-                id="member-search"
-                ref={searchRef}
-                type="search"
-                className="field"
-                placeholder="Search by name, email or phone"
-                autoComplete="off"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <VoiceField onText={(words) => setSearch(appendSpeech('', words))} label="Search members by voice">
+                <input
+                  id="member-search"
+                  ref={searchRef}
+                  type="search"
+                  className="field"
+                  placeholder="Search by name, email or phone"
+                  autoComplete="off"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </VoiceField>
               <p className="muted-sm" aria-live="polite">
                 {query ? `Showing ${shown.length} of ${members.length}` : `${members.length} ${members.length === 1 ? 'member' : 'members'}`}
                 {query && shown.length > 0 && (

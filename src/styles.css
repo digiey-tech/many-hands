@@ -505,6 +505,51 @@ textarea.field { padding: var(--space-3) var(--space-4); line-height: 1.4; resiz
 .agenda-row { gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-card-sm); }
 .agenda-row h3 { font-size: 18px; line-height: 1.25; }
 
+/* ---- Voice input: a mic button inside any text field ---- */
+.voice-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; width: 100%; }
+.voice-wrap { position: relative; }
+.voice-wrap .field { padding-right: 56px; }
+.mic {
+  position: absolute; top: 50%; right: 5px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent;
+  color: var(--link); cursor: pointer;
+}
+.voice-field.is-multiline .mic { top: 5px; transform: none; }
+.mic:hover { background: var(--fill); }
+.mic:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.mic.is-listening { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--accent-ring); animation: mic-pulse 1.2s var(--ease) infinite alternate; }
+@keyframes mic-pulse { from { box-shadow: 0 0 0 2px var(--accent-ring); } to { box-shadow: 0 0 0 8px var(--accent-ring); } }
+.voice-note { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--link); }
+.voice-error { color: var(--danger); font-weight: 400; }
+.comment-form .voice-field { flex: 1; }
+
+/* ---- AI search ---- */
+.ai-search { display: flex; flex-direction: column; gap: var(--space-6); max-width: 760px; }
+.ai-form { display: flex; align-items: flex-start; gap: var(--space-2); }
+.ai-form .voice-field { flex: 1; }
+.ai-form .field { background: var(--surface-raised); }
+.ai-form .pill { min-height: 54px; flex-shrink: 0; }
+.ai-examples { display: flex; flex-direction: column; gap: var(--space-2); }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chip { min-height: var(--tap); padding: var(--space-2) var(--space-4); border: 1px solid var(--separator); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; }
+.chip:hover { border-color: var(--link); color: var(--link); }
+.ai-results { display: flex; flex-direction: column; gap: var(--space-8); }
+.ai-thinking { font-size: 16px; }
+.ai-answer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-5) var(--space-6); border-radius: var(--radius-card); background: var(--surface-raised); box-shadow: inset 4px 0 0 var(--accent); }
+.ai-answer p { font-size: 18px; line-height: 1.5; }
+.ai-label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; font-weight: 600; color: var(--link); }
+.ai-group { display: flex; flex-direction: column; gap: var(--space-3); }
+.ai-group-head { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.ai-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ai-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-5); border-radius: var(--radius-card-sm); background: var(--surface-raised); color: var(--ink); text-decoration: none; }
+.ai-row strong { font-size: 17px; font-weight: 600; }
+.ai-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-1); }
+.ai-person { flex-direction: row; align-items: center; gap: var(--space-4); }
+.ai-person strong { flex: 1; min-width: 0; }
+.ai-footnote { margin-top: var(--space-2); }
+
 /* ---- Motion ----
    Interface changes: --ease, 0.2-0.3s. Reveals: --ease-reveal, 0.6-1.0s. Only transform and opacity animate.
    Everything here is switched off by prefers-reduced-motion at the bottom of the file. */

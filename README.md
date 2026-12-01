@@ -107,6 +107,24 @@ To remove an admin, delete their document from `admins`.
 
 **What kicking does:** it adds the person to `bans`, deletes their profile, and puts their tasks back to Unclaimed. Their login still exists, but the rules refuse everything they try and the app tells them they've been removed. An admin can undo this from **Admin > Removed > Let back in**, which puts their profile back as it was. Their old tasks stay Unclaimed. To delete the login itself, use **Authentication > Users** in the console.
 
+### 8. Turn on AI search
+
+AI search (the **Ask AI search** button on Home, and the link under the Issues search box) answers plain-language questions like "unclaimed tasks due this week" or "what is Maya working on?". It runs on Gemini through **Firebase AI Logic** on your own Firebase project, so there is no server to deploy and no API key in the code.
+
+1. In the Firebase console, open **Build > AI Logic** (also listed as **AI** in the left menu) and click **Get started**.
+2. Choose the **Gemini Developer API** (it has a free tier and works on the free Spark plan) and finish the steps.
+3. Wait a few minutes, then try a search. Until this is done, the search page says AI search isn't switched on yet.
+
+To check it from the command line, run `node scripts/try-ai-search.mjs "unclaimed tasks due this week"` after seeding test data.
+
+### Voice input
+
+Every search box, issue and task form, comment box and chat box has a mic button. It uses the browser's built-in speech recognition (Chrome, Edge, Safari, and Android and iOS browsers), so there is nothing to set up. The browser asks for microphone permission the first time. In browsers without speech recognition, such as Firefox, the mic button doesn't appear. On the AI search page, a spoken question is searched as soon as you stop talking.
+
+### Test data
+
+`node scripts/seed.mjs` fills the Firebase project with AI-written test data: 24 members, 62 issues and 274 tasks, with every member holding at least 10 tasks across at least 5 issues. Every seeded member can log in as firstname.lastname@manyhands-test.com with the password `ManyHands2026!`. Add `--dry-run` to only print the plan and per-member counts. Running it again doesn't duplicate anything.
+
 ## Run the tests
 
 The rules tests need Java 21 or newer for the Firebase emulator. The first run downloads the emulator.

@@ -12,11 +12,12 @@ const useEmulator = import.meta.env.VITE_USE_EMULATOR === 'true';
 
 export const isConfigured = useEmulator || !firebaseConfig.apiKey.startsWith('YOUR_');
 
+let app = null;
 let auth = null;
 let db = null;
 
 if (isConfigured) {
-  const app = initializeApp(
+  app = initializeApp(
     useEmulator ? { apiKey: 'demo', projectId: 'demo-many-hands', appId: 'demo' } : firebaseConfig,
   );
   auth = getAuth(app);
@@ -30,4 +31,4 @@ if (isConfigured) {
   }
 }
 
-export { auth, db };
+export { app, auth, db };

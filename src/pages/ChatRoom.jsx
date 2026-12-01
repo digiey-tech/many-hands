@@ -13,6 +13,8 @@ import {
 } from '../lib/public-chat.js';
 import { Avatar, ConfirmRow, ErrorNote, formatWhen } from '../components/ui.jsx';
 import { TopBar } from '../components/Layout.jsx';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 function RoomMessage({ roomId, message }) {
   const { user, isAdmin } = useAuth();
@@ -160,16 +162,18 @@ export default function ChatRoom() {
           </div>
           <form className="chat-compose" aria-label="Send a message to the room" onSubmit={post}>
             <label className="sr-only" htmlFor="room-draft">Message</label>
-            <textarea
-              id="room-draft"
-              className="field"
-              rows={2}
-              required
-              maxLength={MAX_ROOM_MESSAGE_LENGTH}
-              placeholder={`Message ${roomName}`}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
+            <VoiceField multiline onText={(words) => setDraft((v) => appendSpeech(v, words, MAX_ROOM_MESSAGE_LENGTH))} label="Dictate a message">
+              <textarea
+                id="room-draft"
+                className="field"
+                rows={2}
+                required
+                maxLength={MAX_ROOM_MESSAGE_LENGTH}
+                placeholder={`Message ${roomName}`}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </VoiceField>
             <button type="submit" className="pill" disabled={busy || !room || !draft.trim()}>Send</button>
           </form>
           <ErrorNote>{error}</ErrorNote>

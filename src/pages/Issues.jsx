@@ -6,6 +6,8 @@ import { ISSUE_VIEWS, filterIssues } from '../lib/filter.js';
 import { TopBar } from '../components/Layout.jsx';
 import { IssueCard } from '../components/cards.jsx';
 import { Segmented } from '../components/ui.jsx';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 // Master-detail from 900px up. Under 900px, the list and the detail are separate full pages.
 export default function IssuesPage() {
@@ -42,17 +44,20 @@ export default function IssuesPage() {
         {issues.length > 0 && (
           <div className="list-tools" role="search">
             <label className="sr-only" htmlFor="issue-search">Search issues</label>
-            <input
-              id="issue-search"
-              type="search"
-              className="field"
-              placeholder="Search issues"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <VoiceField onText={(words) => setSearch(appendSpeech('', words))} label="Search issues by voice">
+              <input
+                id="issue-search"
+                type="search"
+                className="field"
+                placeholder="Search issues"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </VoiceField>
             <Segmented label="Show" name="issue-view" options={ISSUE_VIEWS} value={view} onChange={setView} />
             <p className="muted-sm" aria-live="polite">
               {filtering ? `Showing ${shown.length} of ${issues.length}` : `${issues.length} ${issues.length === 1 ? 'issue' : 'issues'}`}
+              {' · '}<Link to="/search" className="textlink small">Ask a question with AI search</Link>
             </p>
           </div>
         )}

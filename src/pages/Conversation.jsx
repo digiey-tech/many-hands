@@ -7,6 +7,8 @@ import { friendlyError, useAction } from '../lib/errors.js';
 import { Avatar, ErrorNote, formatWhen } from '../components/ui.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { MAX_CHAT_MESSAGE_LENGTH } from '../lib/chat-contract.js';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 export default function Conversation() {
   const { conversationId } = useParams();
@@ -100,16 +102,18 @@ export default function Conversation() {
           </div>
           <form className="chat-compose" aria-label="Send a message" onSubmit={post}>
             <label className="sr-only" htmlFor="chat-draft">Message</label>
-            <textarea
-              id="chat-draft"
-              className="field"
-              rows={2}
-              required
-              maxLength={MAX_CHAT_MESSAGE_LENGTH}
-              placeholder={`Message ${otherName}`}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
+            <VoiceField multiline onText={(words) => setDraft((v) => appendSpeech(v, words, MAX_CHAT_MESSAGE_LENGTH))} label="Dictate a message">
+              <textarea
+                id="chat-draft"
+                className="field"
+                rows={2}
+                required
+                maxLength={MAX_CHAT_MESSAGE_LENGTH}
+                placeholder={`Message ${otherName}`}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </VoiceField>
             <button type="submit" className="pill" disabled={busy || !conversation || !draft.trim()}>Send</button>
           </form>
           <ErrorNote>{error}</ErrorNote>

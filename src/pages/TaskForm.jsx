@@ -18,6 +18,8 @@ import {
   firstName,
   workloadLabel,
 } from '../components/ui.jsx';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 export default function TaskForm() {
   const { issueId: routeIssueId, taskId } = useParams();
@@ -173,28 +175,32 @@ export default function TaskForm() {
         <label className="lbl">
           Title
 
-          <input
-            className="field"
-            type="text"
-            required
-            maxLength={120}
-            placeholder="e.g. Bring 2 folding tables"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
+          <VoiceField onText={(words) => setTitle((v) => appendSpeech(v, words, 120))} label="Dictate the title">
+            <input
+              className="field"
+              type="text"
+              required
+              maxLength={120}
+              placeholder="e.g. Bring 2 folding tables"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </VoiceField>
         </label>
 
         <label className="lbl">
           Description
 
-          <textarea
-            className="field"
-            rows={4}
-            maxLength={2000}
-            placeholder="What does this involve? Where?"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
+          <VoiceField multiline onText={(words) => setDescription((v) => appendSpeech(v, words, 2000))} label="Dictate the description">
+            <textarea
+              className="field"
+              rows={4}
+              maxLength={2000}
+              placeholder="What does this involve? Where?"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </VoiceField>
         </label>
 
         {/* Software Change 2: Due date confirmation */}

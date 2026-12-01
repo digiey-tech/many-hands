@@ -6,6 +6,8 @@ import { useAction } from '../lib/errors.js';
 import { createIssue, updateIssue } from '../lib/api.js';
 import { hasUnsavedChanges } from '../lib/forms.js';
 import { Avatar, ConfirmRow, ErrorNote, FormHead, ISSUE_STATUS, Modal, Segmented, firstName } from '../components/ui.jsx';
+import VoiceField from '../components/VoiceField.jsx';
+import { appendSpeech } from '../lib/speech.js';
 
 export default function IssueForm() {
   const { issueId } = useParams();
@@ -74,10 +76,14 @@ export default function IssueForm() {
       )}
       <form className="form" aria-label={isEdit ? 'Edit issue' : 'New issue'} onSubmit={submit}>
         <label className="lbl">Title
-          <input className="field" type="text" required maxLength={120} placeholder="e.g. Spring Coat Drive" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <VoiceField onText={(words) => setTitle((v) => appendSpeech(v, words, 120))} label="Dictate the title">
+            <input className="field" type="text" required maxLength={120} placeholder="e.g. Spring Coat Drive" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </VoiceField>
         </label>
         <label className="lbl">Description
-          <textarea className="field" rows={4} maxLength={2000} placeholder="What's this about? Where?" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <VoiceField multiline onText={(words) => setDescription((v) => appendSpeech(v, words, 2000))} label="Dictate the description">
+            <textarea className="field" rows={4} maxLength={2000} placeholder="What's this about? Where?" value={description} onChange={(e) => setDescription(e.target.value)} />
+          </VoiceField>
         </label>
         <label className="lbl">Due date
           <input className="field" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
