@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
+import '../main.dart' show ShellScope;
 import '../screens/calendar_screen.dart';
 import '../screens/chat_screens.dart';
 import '../screens/issue_screens.dart';
@@ -21,7 +22,8 @@ void openTask(BuildContext context, String issueId, String taskId) =>
 /// Your own profile is the Me tab; anyone else gets their profile page.
 void openMember(BuildContext context, String memberId) {
   if (memberId == Store.read(context).uid) {
-    _push(context, const MeScreen(standalone: true));
+    final shell = ShellScope.maybeOf(context);
+    shell != null ? shell.showTab(4) : _push(context, const MeScreen(standalone: true));
   } else {
     _push(context, MemberProfileScreen(memberId: memberId));
   }

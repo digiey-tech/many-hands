@@ -62,7 +62,8 @@ class Gate extends StatelessWidget {
   }
 }
 
-/// The bottom tabs. Each tab keeps its own screen state while you switch.
+/// The bottom tabs. Each tab has its own stack of pages, so the bar stays on screen whatever you open,
+/// and the highlighted tab always shows which part of the app you're in.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -71,6 +72,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _tab = 0;
+  final _navigators = List.generate(_tabs.length, (_) => GlobalKey<NavigatorState>());
 
   static const _tabs = [
     (Icons.home_outlined, Icons.home, 'Home'),
@@ -80,21 +82,57 @@ class _ShellState extends State<Shell> {
     (Icons.person_outline, Icons.person, 'Me'),
   ];
 
+  /// Tapping the tab you're already on goes back to its first page.
+  void _select(int i) {
+    if (i == _tab) {
+      _navigators[i].currentState?.popUntil((r) => r.isFirst);
+    } else {
+      setState(() => _tab = i);
+    }
+  }
+
+  Widget _rootFor(int i) => switch (i) {
+        0 => HomeScreen(onShowIssues: () => _select(1)),
+        1 => const IssuesScreen(),
+        2 => const MembersScreen(),
+        3 => const ChatHubScreen(),
+        _ => const MeScreen(),
+      };
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: [
-        HomeScreen(onShowIssues: () => setState(() => _tab = 1)),
-        const IssuesScreen(),
-        const MembersScreen(),
-        const ChatHubScreen(),
-        const MeScreen(),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [for (final t in _tabs) NavigationDestination(icon: Icon(t.$1), selectedIcon: Icon(t.$2), label: t.$3)],
+    return ShellScope(
+      showTab: _select,
+      child: Scaffold(
+        body: IndexedStack(index: _tab, children: [
+          for (var i = 0; i < _tabs.length; i++)
+            // Only the visible tab answers the back button: it steps back within that tab.
+            NavigatorPopHandler(
+              enabled: i == _tab,
+              onPopWithResult: (_) => _navigators[i].currentState?.maybePop(),
+              child: Navigator(
+                key: _navigators[i],
+                onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _rootFor(i)),
+              ),
+            ),
+        ]),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _select,
+          destinations: [for (final t in _tabs) NavigationDestination(icon: Icon(t.$1), selectedIcon: Icon(t.$2), label: t.$3)],
+        ),
       ),
     );
   }
+}
+
+/// Lets any page switch tabs, e.g. opening your own profile goes to the Me tab.
+class ShellScope extends InheritedWidget {
+  const ShellScope({super.key, required this.showTab, required super.child});
+  final void Function(int tab) showTab;
+
+  static ShellScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<ShellScope>();
+
+  @override
+  bool updateShouldNotify(ShellScope oldWidget) => false;
 }
