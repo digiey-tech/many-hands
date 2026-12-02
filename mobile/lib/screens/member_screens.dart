@@ -137,11 +137,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> with ActionSt
   Widget build(BuildContext context) {
     final store = Store.of(context);
     final member = store.memberById(widget.memberId);
-    if (member == null) return Scaffold(appBar: AppBar(), body: const PageHeader(title: "We can't find that member."));
+    if (member == null) {
+      return Scaffold(
+        appBar: pageBar(context, selfKey: 'member:${widget.memberId}', selfLabel: 'Former member', up: tabRootLink(membersTab, 'All members')),
+        body: const PageHeader(title: "We can't find that member."),
+      );
+    }
     final first = firstName(member.name);
     final hasPhone = phoneDigits(member.phone).length == 10;
     return Scaffold(
-      appBar: AppBar(title: Text(member.name)),
+      appBar: pageBar(context, selfKey: 'member:${member.id}', selfLabel: member.name, title: Text(member.name), up: tabRootLink(membersTab, 'All members')),
       body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
         const SizedBox(height: 8),
         Center(child: Avatar(id: member.id, name: member.name, size: 96)),
@@ -231,14 +236,13 @@ class MeScreen extends StatelessWidget {
               ),
               ListTile(leading: const Icon(Icons.calendar_month_outlined), title: const Text('Calendar'), trailing: const Icon(Icons.chevron_right), onTap: () => openCalendar(context)),
               ListTile(leading: const Icon(Icons.auto_awesome), title: const Text('AI search'), trailing: const Icon(Icons.chevron_right), onTap: () => openSearch(context)),
-              if (store.isAdmin)
-                ListTile(
-                  leading: const Icon(Icons.admin_panel_settings_outlined),
-                  title: const Text('Admin'),
-                  subtitle: const Text('Remove members, manage any issue'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => openAdmin(context),
-                ),
+              ListTile(
+                leading: const Icon(Icons.keyboard_outlined),
+                title: const Text('Keyboard shortcuts'),
+                subtitle: const Text('For tablets or phones with a keyboard'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openShortcuts(context),
+              ),
             ]),
           ),
         ),
@@ -300,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ActionState 
             setState(() => _needsPassword = true);
             throw api.AppError('For your security, enter your password to change your email.');
           }
-          if (e.code == 'wrong-password' || e.code == 'invalid-credential') throw api.AppError("That password isn't right. Try again.");
+          if (e.code == 'wrong-password' || e.code == 'invalid-credential') throw api.AppError('That password is wrong. Check it for typos and try again. If you\'ve forgotten it, log out and use "Forgot your password?".');
           rethrow;
         }
       }
@@ -314,7 +318,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ActionState 
         });
         return;
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted && stillWaiting) Navigator.pop(context);
     });
   }
 
@@ -322,7 +326,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> with ActionState 
   Widget build(BuildContext context) {
     final tones = Tones.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: pageBar(context, selfKey: 'edit-profile', selfLabel: 'Edit profile', title: const Text('Edit profile'), up: tabRootLink(meTab, 'Me')),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [

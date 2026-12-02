@@ -43,7 +43,7 @@ class Dictation extends ChangeNotifier {
     error = null;
     errorOwner = null;
     if (!await _init()) {
-      error = 'Voice input needs microphone and speech recognition permission. Allow them in Settings.';
+      error = "Voice input can't start because the app doesn't have microphone or speech recognition permission. Allow both for Many Hands in your phone's Settings, then tap the mic again.";
       errorOwner = field;
       notifyListeners();
       return;
@@ -85,16 +85,18 @@ class Dictation extends ChangeNotifier {
 
   void _handleError(SpeechRecognitionError e) {
     const messages = {
-      'error_no_match': "Didn't catch that. Tap the mic and try again.",
-      'error_speech_timeout': "Didn't hear anything. Tap the mic and try again.",
-      'error_network': 'Voice input needs an internet connection.',
-      'error_network_timeout': 'Voice input needs an internet connection.',
-      'error_audio_error': 'No microphone was found.',
-      'error_speech_recognizer_disabled': 'Speech recognition is turned off. Turn on Siri & Dictation in Settings.',
-      'error_permission': 'Microphone access is blocked. Allow it in Settings to use voice input.',
-      'error_insufficient_permissions': 'Microphone access is blocked. Allow it in Settings to use voice input.',
+      'error_no_match': "Couldn't make out any words. Tap the mic and speak a little slower, closer to the phone.",
+      'error_speech_timeout': "Didn't hear any speech. Tap the mic and start speaking right away.",
+      'error_network': 'Voice input needs the internet, and this phone is offline. Reconnect, then tap the mic again.',
+      'error_network_timeout': 'Voice input needs the internet, and the connection timed out. Check your connection, then tap the mic again.',
+      'error_audio_error': "The phone's microphone isn't working or is in use by another app. Close other apps using it, then tap the mic again.",
+      'error_speech_recognizer_disabled': 'Speech recognition is turned off on this iPhone. Turn on Siri & Dictation in Settings, then tap the mic again.',
+      'error_permission': "The app isn't allowed to use the microphone. Allow microphone access for Many Hands in your phone's Settings, then tap the mic again.",
+      'error_insufficient_permissions': "The app isn't allowed to use the microphone. Allow microphone access for Many Hands in your phone's Settings, then tap the mic again.",
+      'error_busy': 'Speech recognition is busy with another app. Wait a moment, then tap the mic again.',
+      'error_server': "The phone's speech service had a problem. Wait a moment and tap the mic again, or type instead.",
     };
-    error = messages[e.errorMsg] ?? 'Voice input stopped. Tap the mic to try again.';
+    error = messages[e.errorMsg] ?? 'Voice input stopped unexpectedly (${e.errorMsg}). Tap the mic to try again, or type instead.';
     errorOwner = owner;
     _finish();
   }

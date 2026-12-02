@@ -218,12 +218,12 @@ test('a task cannot point at a missing issue or a missing member', async () => {
   await assertFails(setDoc(doc(db, 'tasks/t1'), task('alice', null, { issueId: 'nope' })));
   await assertFails(setDoc(doc(db, 'tasks/t1'), task('alice', 'ghost')));
 });
-test('assignee can edit, change status, and reassign', async () => {
+test('the creator can edit, change status, and reassign', async () => {
   const db = asUser('alice');
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { title: 'New title', status: 'doing' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { assigneeId: 'bob' }));
 });
-test('non-assignee cannot edit, reassign, or take over an assigned task', async () => {
+test('someone who neither created nor holds the task cannot edit, reassign, or take it over', async () => {
   const db = asUser('bob');
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { title: 'Hacked' }));
   await assertFails(updateDoc(doc(db, 'tasks/assigned'), { status: 'done' }));
@@ -239,9 +239,33 @@ test('claim: cannot change any other field in the same write', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', title: 'Mine now' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', status: 'done' }));
 });
-test('an unassigned task cannot be edited without claiming it', async () => {
+test('an unassigned task can be edited by its creator, but not by others', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { title: 'Edited' }));
-  await assertFails(updateDoc(doc(asUser('alice'), 'tasks/open'), { title: 'Even the creator' }));
+  await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/open'), { title: 'Edited by the creator' }));
+});
+test('whoever takes a task can change its status and give it back, but not edit, reassign or delete it', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'tasks/held'), task('alice', 'bob', { createdAt: when }));
+  });
+  const db = asUser('bob');
+  await assertSucceeds(updateDoc(doc(db, 'tasks/held'), { status: 'doing' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/held'), { status: 'done' }));
+  await assertFails(updateDoc(doc(db, 'tasks/held'), { title: 'Mine now' }));
+  await assertFails(updateDoc(doc(db, 'tasks/held'), { description: 'Rewritten' }));
+  await assertFails(updateDoc(doc(db, 'tasks/held'), { dueDate: '2026-12-24' }));
+  await assertFails(updateDoc(doc(db, 'tasks/held'), { assigneeId: 'alice' }));
+  await assertFails(updateDoc(doc(db, 'tasks/held'), { assigneeId: null, status: 'done' }));
+  await assertFails(deleteDoc(doc(db, 'tasks/held')));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/held'), { assigneeId: null, status: 'todo' }));
+});
+test('someone who created a task on another person\'s issue can edit and delete it', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'tasks/bobmade'), task('bob', 'alice', { createdAt: when }));
+  });
+  const db = asUser('bob');
+  await assertSucceeds(updateDoc(doc(db, 'tasks/bobmade'), { title: 'Better title', dueDate: '2026-12-24' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/bobmade'), { assigneeId: 'bob' }));
+  await assertSucceeds(deleteDoc(doc(db, 'tasks/bobmade')));
 });
 test('a second person cannot claim a task that was just taken', async () => {
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob' }));
@@ -281,18 +305,18 @@ test('dueDate: a task without the field can still be claimed and updated', async
   await assertSucceeds(updateDoc(doc(asUser('bob'), 'tasks/open'), { status: 'doing' }));
   await assertSucceeds(updateDoc(doc(asUser('alice'), 'tasks/assigned'), { status: 'done' }));
 });
-test('dueDate: the assignee can set, change and clear it', async () => {
+test('dueDate: the creator can set, change and clear it', async () => {
   const db = asUser('alice');
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: '2026-12-01' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: null }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/assigned'), { dueDate: deleteField() }));
 });
-test('dueDate: a non-assignee cannot set it, and a claim cannot set it', async () => {
+test('dueDate: someone else cannot set it, and a claim cannot set it', async () => {
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/assigned'), { dueDate: '2026-11-15' }));
   await assertFails(updateDoc(doc(asUser('bob'), 'tasks/open'), { assigneeId: 'bob', dueDate: '2026-11-15' }));
 });
-test('assignee can delete; non-assignee and unassigned deletes fail', async () => {
+test('the creator can delete; others cannot, whether the task is held or not', async () => {
   await assertFails(deleteDoc(doc(asUser('bob'), 'tasks/assigned')));
   await assertFails(deleteDoc(doc(asUser('bob'), 'tasks/open')));
   await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/assigned')));
@@ -304,7 +328,7 @@ test('issue owner can delete any task on their issue, including others\' and una
   await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/bobs')));
   await assertSucceeds(deleteDoc(doc(asUser('alice'), 'tasks/open')));
 });
-test('issue owner can reassign or unassign any task on their issue, but not edit other fields', async () => {
+test('issue owner can edit, reassign or unassign any task on their issue', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'tasks/bobs'), task('bob', 'bob', { createdAt: when }));
   });
@@ -313,7 +337,7 @@ test('issue owner can reassign or unassign any task on their issue, but not edit
   await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'bob' }));
   await assertSucceeds(updateDoc(doc(db, 'tasks/open'), { assigneeId: null, status: 'todo' }));
   await assertFails(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'ghost' }));
-  await assertFails(updateDoc(doc(db, 'tasks/open'), { assigneeId: 'bob', title: 'Hacked' }));
+  await assertSucceeds(updateDoc(doc(db, 'tasks/bobs'), { title: 'Renamed by the issue owner' }));
 });
 test('a member who does not own the issue still cannot reassign or delete', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {

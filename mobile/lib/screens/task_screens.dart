@@ -29,13 +29,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> with ActionState {
     final store = Store.of(context);
     final task = store.taskById(widget.taskId);
     if (task == null) {
-      return Scaffold(appBar: AppBar(), body: const PageHeader(title: 'This task is gone.', lede: "It's no longer on the board."));
+      return Scaffold(appBar: pageBar(context, selfKey: 'task:${widget.taskId}', selfLabel: 'Deleted task', up: tabRootLink(issuesTab, 'All issues')), body: const PageHeader(title: 'This task is gone.', lede: "It's no longer on the board."));
     }
     final tones = Tones.of(context);
     final issue = store.issueById(widget.issueId);
     final mine = task.assigneeId == store.uid;
     final issueOwner = issue?.ownerId == store.uid;
     final assigneeName = task.assigneeId == null ? null : store.nameOf(task.assigneeId);
+    // Only the task's creator or its issue's owner can edit or delete it. Holding it only lets you update its status.
+    final manages = task.createdBy == store.uid || issueOwner;
+    final whoCanEdit = task.createdBy == issue?.ownerId
+        ? 'Only ${store.who(task.createdBy)}, who created this task and owns the issue, can edit or delete it.'
+        : 'Only the person who created this task (${store.who(task.createdBy)}) or the issue\'s owner (${store.who(issue?.ownerId)}) can edit or delete it.';
 
     Future<void> delete() async {
       if (!await confirmAction(context, 'Delete this task for everyone?')) return;
@@ -47,11 +52,19 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> with ActionState {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: pageBar(
+        context,
+        selfKey: 'task:${task.id}',
+        selfLabel: task.title,
+        // Up goes to the task's own issue; if that's gone, to the list of issues.
+        up: issue == null
+            ? tabRootLink(issuesTab, 'All issues')
+            : UpLink(key: 'issue:${issue.id}', label: 'Issue (${issue.title})', go: (c) => openIssue(c, issue.id)),
         title: const Text('Task'),
         actions: [
-          if (mine) IconButton(tooltip: 'Edit task', icon: const Icon(Icons.edit_outlined), onPressed: () => openTaskForm(context, issueId: widget.issueId, taskId: task.id)),
-          if (mine || issueOwner) IconButton(tooltip: 'Delete task', icon: const Icon(Icons.delete_outline), onPressed: busy ? null : delete),
+          if (manages) LabeledAction(icon: Icons.edit_outlined, label: 'Edit', onPressed: () => openTaskForm(context, issueId: widget.issueId, taskId: task.id)),
+          if (manages) LabeledAction(icon: Icons.delete_outline, label: 'Delete', danger: true, onPressed: busy ? null : delete),
+          const SizedBox(width: 4),
         ],
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
@@ -111,14 +124,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> with ActionState {
                 ),
                 const SizedBox(height: 8),
                 Wrap(spacing: 4, children: [
-                  TextButton(onPressed: () => openTaskForm(context, issueId: widget.issueId, taskId: task.id), child: const Text('Edit task')),
+                  if (manages) TextButton(onPressed: () => openTaskForm(context, issueId: widget.issueId, taskId: task.id), child: const Text('Edit task')),
                   TextButton(
                     onPressed: busy ? null : () => run(() => api.updateTask(task.id, {'assigneeId': null, 'status': 'todo'})),
                     child: const Text('Give it back'),
                   ),
                 ]),
+                if (!manages) LockNote('You hold this task, so you can update its status or give it back. $whoCanEdit'),
               ]),
-            if (issueOwner && !mine)
+            if (manages && !mine)
               _OwnerBox(children: [
                 const Text('Assigned to', style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
@@ -142,10 +156,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> with ActionState {
                         },
                 ),
                 const SizedBox(height: 6),
-                Text("You own this issue, so you can reassign or delete its tasks.", style: TextStyle(color: tones.muted, fontSize: 13)),
+                Text(issueOwner ? 'You own this issue, so you can edit, reassign or delete its tasks.' : 'You created this task, so you can edit, reassign or delete it.',
+                    style: TextStyle(color: tones.muted, fontSize: 13)),
               ]),
-            if (!issueOwner && !mine && task.assigneeId != null) LockNote('Only ${firstName(assigneeName!)} can edit, update or delete this task.'),
-            if (!issueOwner && task.assigneeId == null) const LockNote('Whoever takes this task can edit or delete it.'),
+            if (!manages && !mine) LockNote(whoCanEdit),
             ErrorNote(error),
           ]),
         ),
@@ -214,7 +228,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> with ActionState {
     run(() async {
       if (_isEdit) {
         await api.updateTask(widget.taskId!, values);
-        if (mounted) Navigator.pop(context);
+        if (mounted && stillWaiting) Navigator.pop(context);
       } else {
         final id = await api.createTask(
           store.uid,
@@ -225,7 +239,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> with ActionState {
           assigneeId: values['assigneeId'],
           dueDate: _dueDate,
         );
-        if (mounted) Navigator.pop(context, id);
+        if (mounted && stillWaiting) Navigator.pop(context, id);
       }
     });
   }
@@ -234,15 +248,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> with ActionState {
   Widget build(BuildContext context) {
     final store = Store.of(context);
     final tones = Tones.of(context);
-    // Only the person holding a task can edit it.
-    if (_isEdit && _task?.assigneeId != store.uid) {
+    // Only the task's creator or the owner of its issue can edit it. Holding it isn't enough.
+    final issueOwnerId = store.issueById(widget.issueId)?.ownerId;
+    final manages = _task != null && (_task.createdBy == store.uid || issueOwnerId == store.uid);
+    if (_isEdit && !manages) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit task')),
+        appBar: pageBar(context, selfKey: 'task-form', selfLabel: 'Edit task', title: const Text('Edit task')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           const PageHeader(title: 'Not yours to edit.'),
-          LockNote(_task?.assigneeId != null
-              ? 'Only ${firstName(store.nameOf(_task!.assigneeId))} can edit this task.'
-              : 'Take this task first, then you can edit it.'),
+          LockNote(_task != null
+              ? 'Only ${store.who(_task.createdBy)}, who created this task, or the issue\'s owner, ${store.who(issueOwnerId)}, can edit it.'
+              : 'This task is gone.'),
         ]),
       );
     }
@@ -264,13 +280,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> with ActionState {
         if (ok && context.mounted) Navigator.pop(context);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_isEdit ? 'Edit task' : 'New task')),
+        appBar: pageBar(context, selfKey: 'task-form', selfLabel: _isEdit ? 'Edit task' : 'New task', title: Text(_isEdit ? 'Edit task' : 'New task')),
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
             PageHeader(
               title: _isEdit ? 'Edit task.' : 'New task.',
-              lede: _isEdit ? "It's assigned to you, so it's yours to change." : 'Add something the group needs done.',
+              lede: !_isEdit
+                  ? 'Add something the group needs done.'
+                  : _task!.createdBy == store.uid
+                      ? 'You created this task, so you can change it.'
+                      : 'You own this issue, so you can change its tasks.',
             ),
             VoiceTextField(
               controller: _title,
@@ -342,7 +362,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> with ActionState {
             if (!unassigned)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: LockNote('Only ${_assigneeId == store.uid ? 'you' : firstName(store.nameOf(_assigneeId))} will be able to edit this task.'),
+                child: LockNote('${_assigneeId == store.uid ? 'You' : firstName(store.nameOf(_assigneeId))} can update its status. Only the task\'s creator and the issue owner can edit or delete it.'),
               ),
             ErrorNote(error),
             const SizedBox(height: 18),

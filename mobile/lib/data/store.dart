@@ -28,6 +28,8 @@ class AppStore extends ChangeNotifier {
   bool memberReady = false;
   Member? member;
   bool signingUp = false;
+  /// Why the profile or the shared lists couldn't load, if they couldn't. Shown with a Try again button.
+  String? loadError;
 
   List<Member> members = [];
   List<Issue> issues = [];
@@ -55,6 +57,7 @@ class AppStore extends ChangeNotifier {
     isAdmin = false;
     member = null;
     memberReady = false;
+    loadError = null;
     members = [];
     issues = [];
     tasks = [];
@@ -106,8 +109,16 @@ class AppStore extends ChangeNotifier {
       }
       if (member != null && _dataSubs.isEmpty) _startSharedData();
       notifyListeners();
-    }, onError: (_) {});
+    }, onError: _failed);
   }
+
+  void _failed(Object error) {
+    loadError = api.friendlyError(error);
+    notifyListeners();
+  }
+
+  /// Starts loading again from scratch, after a failure or a very slow start.
+  void retry() => _onUser(FirebaseAuth.instance.currentUser);
 
   int _created(DateTime? d) => d?.millisecondsSinceEpoch ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -116,18 +127,18 @@ class AppStore extends ChangeNotifier {
       members = s.docs.map(Member.fromDoc).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       _membersReady = true;
       notifyListeners();
-    }, onError: (_) {}));
+    }, onError: _failed));
     _dataSubs.add(_db.collection('issues').snapshots().listen((s) {
       // Newest issues first, like the website.
       issues = s.docs.map(Issue.fromDoc).toList()..sort((a, b) => _created(b.createdAt).compareTo(_created(a.createdAt)));
       _issuesReady = true;
       notifyListeners();
-    }, onError: (_) {}));
+    }, onError: _failed));
     _dataSubs.add(_db.collection('tasks').snapshots().listen((s) {
       tasks = s.docs.map(TaskItem.fromDoc).toList()..sort((a, b) => _created(a.createdAt).compareTo(_created(b.createdAt)));
       _tasksReady = true;
       notifyListeners();
-    }, onError: (_) {}));
+    }, onError: _failed));
   }
 
   // ---- Lookups ----

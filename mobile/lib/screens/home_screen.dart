@@ -8,9 +8,8 @@ import '../logic/text.dart';
 import '../ui/nav.dart';
 import '../ui/widgets.dart';
 
-/// Search and calendar buttons, shown in the top bar of the main tabs.
+/// The calendar button, shown in the top bar of the main tabs. (AI search has its own tab.)
 List<Widget> topActions(BuildContext context) => [
-      IconButton(tooltip: 'AI search', icon: const Icon(Icons.auto_awesome), onPressed: () => openSearch(context)),
       IconButton(tooltip: 'Calendar', icon: const Icon(Icons.calendar_month_outlined), onPressed: () => openCalendar(context)),
     ];
 

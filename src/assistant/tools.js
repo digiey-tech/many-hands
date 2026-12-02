@@ -3,7 +3,7 @@
 // those rules so the assistant can refuse up front, say why, and offer something the member can do instead.
 import { addComment, deleteComment, takeTask, updateTask } from '../lib/api.js';
 
-export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
+export const TASK_STATUS = { todo: 'To do', doing: 'In progress', done: 'Finished' };
 export const READ_TOOLS = new Set(['find_tasks']);
 export const WRITE_TOOLS = new Set(['take_task', 'set_my_task_status', 'add_comment']);
 const COMMENT_MAX = 2000;
@@ -70,7 +70,7 @@ export function planAction(name, rawArgs, ctx) {
     if (task.assigneeId === ctx.uid) return refuse(`“${task.title}” is already yours.`);
     if (task.assigneeId) {
       return refuse(
-        `${holder} already holds “${task.title}”. Only the person holding a task can change it.`,
+        `${holder} already holds “${task.title}”. Only the person holding a task can change its status.`,
         commentInstead(task.title, holder.split(' ')[0]),
       );
     }

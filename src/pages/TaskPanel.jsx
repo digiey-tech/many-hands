@@ -69,7 +69,7 @@ function Comment({ comment }) {
 
 function Comments({ taskId }) {
   const { user } = useAuth();
-  const comments = useComments(taskId);
+  const { comments, error: loadError } = useComments(taskId);
   const [draft, setDraft] = useState('');
   const { busy, error, run } = useAction();
 
@@ -88,6 +88,7 @@ function Comments({ taskId }) {
         <h2 id="h-comments">Comments</h2>
         <span className="muted">{count} {count === 1 ? 'comment' : 'comments'}</span>
       </div>
+      <ErrorNote>{loadError}</ErrorNote>
       {comments && count > 0 && (
         <ul className="comment-list">
           {comments.map((c) => <Comment key={c.id} comment={c} />)}
@@ -131,7 +132,14 @@ export default function TaskPanel() {
 
   const mine = task.assigneeId === user.uid;
   const issueOwner = issue?.ownerId === user.uid;
+  // Only the task's creator or its issue's owner can edit or delete it. Holding it only lets you update its status.
+  const manages = task.createdBy === user.uid || issueOwner;
   const assigneeName = task.assigneeId ? nameOf(task.assigneeId) : null;
+  const creatorName = task.createdBy === user.uid ? 'you' : nameOf(task.createdBy);
+  const ownerName = issueOwner ? 'you' : nameOf(issue?.ownerId);
+  const whoCanEdit = task.createdBy === issue?.ownerId
+    ? `Only ${creatorName}, who created this task and owns the issue, can edit or delete it.`
+    : `Only the person who created this task (${creatorName}) or the issue's owner (${ownerName}) can edit or delete it.`;
 
   const setStatus = (status) => run(() => updateTask(task.id, { status }));
   const giveBack = () => run(() => updateTask(task.id, { assigneeId: null, status: 'todo' }));
@@ -139,9 +147,9 @@ export default function TaskPanel() {
     const assigneeId = e.target.value || null;
     run(() => updateTask(task.id, assigneeId ? { assigneeId } : { assigneeId, status: 'todo' }));
   };
-  const remove = () => run(async () => {
+  const remove = () => run(async (waiting) => {
     await deleteTask(task.id);
-    close();
+    if (waiting()) close();
   });
 
   return (
@@ -175,43 +183,37 @@ export default function TaskPanel() {
           {mine && (
             <div className="owner-box">
               <Segmented label="Update status" name="task-status" options={TASK_STATUS} value={task.status} onChange={setStatus} disabled={busy} />
+              <div className="row-gap">
+                <button type="button" className="textlink" onClick={giveBack} disabled={busy}>Give it back</button>
+              </div>
+              {!manages && <LockNote>You hold this task, so you can update its status or give it back. {whoCanEdit}</LockNote>}
+            </div>
+          )}
+          {manages && (
+            <div className="owner-box">
+              {!mine && (
+                <label className="lbl">
+                  Assigned to
+                  <select className="field select" value={task.assigneeId ?? ''} onChange={reassign} disabled={busy}>
+                    <option value="">Unassigned</option>
+                    {/* Member Workload Indicator */}
+                    {members.map((m) => <option key={m.id} value={m.id}>{m.id === user.uid ? `${m.name} (you)` : m.name} {workloadLabel(activeTaskCount(m.id))}</option>)}
+                  </select>
+                </label>
+              )}
               {!confirming ? (
                 <div className="row-gap">
                   <Link to="edit" className="textlink">Edit task<Icons.chevron /></Link>
-                  <button type="button" className="textlink" onClick={giveBack} disabled={busy}>Give it back</button>
-                  <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>
+                  <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete task</button>
                 </div>
               ) : (
                 <ConfirmRow question="Delete this task for everyone?" busy={busy} onConfirm={remove} onCancel={() => setConfirming(false)} />
               )}
-              <ErrorNote>{error}</ErrorNote>
             </div>
           )}
-          {issueOwner && !mine && (
-            <div className="owner-box">
-              <label className="lbl">
-                Assigned to
-                <select className="field select" value={task.assigneeId ?? ''} onChange={reassign} disabled={busy}>
-                  <option value="">Unassigned</option>
-                  {/* Member Workload Indicator */}
-                  {members.map((m) => <option key={m.id} value={m.id}>{m.id === user.uid ? `${m.name} (you)` : m.name} {workloadLabel(activeTaskCount(m.id))}</option>)}
-                </select>
-              </label>
-              {!confirming ? (
-                <div className="row-gap">
-                  <button type="button" className="textlink danger" onClick={() => setConfirming(true)}>Delete</button>
-                </div>
-              ) : (
-                <ConfirmRow question="Delete this task for everyone?" busy={busy} onConfirm={remove} onCancel={() => setConfirming(false)} />
-              )}
-              <ErrorNote>{error}</ErrorNote>
-            </div>
-          )}
-          {!issueOwner && !mine && task.assigneeId && (
-            <div className="lock-box"><LockNote>Only {firstName(assigneeName)} can edit, update or delete this task.</LockNote></div>
-          )}
-          {!issueOwner && !task.assigneeId && (
-            <div className="lock-box"><LockNote>Whoever takes this task can edit or delete it.</LockNote></div>
+          <ErrorNote>{error}</ErrorNote>
+          {!manages && !mine && (
+            <div className="lock-box"><LockNote>{whoCanEdit}</LockNote></div>
           )}
         </section>
         <Comments taskId={task.id} />

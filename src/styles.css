@@ -153,6 +153,14 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav-link.active svg { stroke-width: 2.1; }
 .content { min-width: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
 .loading { padding: var(--space-24) var(--space-6); text-align: center; color: var(--ink-2); }
+/* ---- Keyboard shortcuts page ---- */
+.shortcut-list { display: flex; flex-direction: column; margin: 0; padding: var(--space-1) var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
+.shortcut-list > div { display: flex; align-items: center; gap: var(--space-5); min-height: 52px; }
+.shortcut-list > div + div { box-shadow: 0 -1px 0 var(--separator); }
+.shortcut-list dt { flex: 0 0 72px; }
+.shortcut-list dd { margin: 0; font-size: 16px; line-height: 1.4; }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 var(--space-2); border: 1px solid var(--separator-strong); border-bottom-width: 3px; border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); font: 600 15px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.load-problem { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); max-width: 520px; margin: 0 auto; font-size: 17px; line-height: 1.5; }
 
 /* Translucent top bar. After 120px of scrolling it gets more opaque (a layer fades in) and a bit shorter (it slides up). */
 .topbar {
@@ -196,6 +204,27 @@ button:disabled { cursor: default; opacity: 0.6; }
   font-size: 15px;
 }
 .offline-pill svg { flex-shrink: 0; }
+/* "Stop waiting": shown while a save is slow (src/components/SlowBar.jsx). */
+.slow-bar {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--space-3));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--bg-dark);
+  color: var(--ink-inv);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.slow-bar > span:only-child { padding: var(--space-2) var(--space-3) var(--space-2) 0; }
 
 /* ---- Heroes and sections ---- */
 .hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-14) var(--space-6) var(--section); text-align: center; }

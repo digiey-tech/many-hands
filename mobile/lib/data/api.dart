@@ -22,26 +22,53 @@ class AppError implements Exception {
   String toString() => message;
 }
 
+// Every message says what went wrong and what to do about it.
+const _checkConnection = "Couldn't reach the server. Check your internet connection, then try again.";
+const _wrongLogin = 'The email or password is wrong. Check both for typos, or tap "Forgot your password?" to reset it.';
+const _logInAgain = 'Your login has expired. Log out, then log back in.';
+
 const _messages = {
-  'email-already-in-use': 'That email already has an account. Each email can only be used once.',
-  'invalid-email': "That doesn't look like an email address.",
+  // Logging in and signing up
+  'email-already-in-use': 'That email already has an account. Log in instead, or sign up with a different email.',
+  'invalid-email': 'That email address isn\'t valid. Check it for typos, like a missing "@" or an extra space.',
+  'missing-email': 'The email is empty. Enter your email, then try again.',
+  'missing-password': 'The password is empty. Enter your password, then try again.',
   'weak-password': 'That password is too weak. Use at least 8 characters.',
-  'wrong-password': "That email and password don't match. Check them and try again.",
-  'invalid-credential': "That email and password don't match. Check them and try again.",
-  'user-not-found': "That email and password don't match. Check them and try again.",
-  'too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
-  'network-request-failed': "Can't reach the server. Check your connection and try again.",
-  'user-token-expired': 'You need to log in again.',
-  'requires-recent-login': 'For your security, enter your password to do that.',
-  'permission-denied': "You don't have permission to do that.",
-  'unavailable': "Can't reach the server. Check your connection and try again.",
+  'wrong-password': _wrongLogin,
+  'invalid-credential': _wrongLogin,
+  'invalid-login-credentials': _wrongLogin,
+  'user-not-found': _wrongLogin,
+  'user-disabled': 'This account has been switched off in Firebase. Ask an organizer to turn it back on.',
+  'too-many-requests': 'Too many attempts from this device, so Firebase paused them. Wait a few minutes, then try again.',
+  'network-request-failed': _checkConnection,
+  'user-token-expired': _logInAgain,
+  'requires-recent-login': 'This change needs a recent login. Enter your password (or log out and back in), then try again.',
+  'operation-not-allowed': 'Email and password login is turned off for this app. An organizer needs to turn it on in the Firebase console (Authentication › Sign-in method).',
+  // Reading and saving data
+  'permission-denied': "You're not allowed to make this change. Who can edit it may have changed (for example, someone else took the task). Go back and reopen the page to see the latest, and ask the owner if it needs changing.",
+  'unauthenticated': _logInAgain,
+  'unavailable': _checkConnection,
+  'deadline-exceeded': 'The server took too long to answer. Check your internet connection, then try again.',
+  'not-found': "This was deleted by someone else. Go back to see what's still there.",
+  'aborted': 'Someone else changed this at the same moment. Try again.',
+  'already-exists': 'This already exists. Go back and reopen the page to see it.',
+  'resource-exhausted': 'The app has hit its Firebase usage limit for now. Wait a few minutes and try again. If it keeps happening, tell an organizer.',
+  'failed-precondition': "The server couldn't do this right now. Go back, reopen the page, then try again.",
+  'invalid-argument': "Something you entered isn't allowed (for example, an empty title or a text that's too long). Check each field, then try again.",
+  'cancelled': 'This was cancelled before it finished. Try again.',
 };
+
+String _unexpected(String? code) =>
+    'Something unexpected went wrong${code != null ? ' (error code: $code)' : ''}. Try again. If it keeps happening, '
+    'close and reopen the app and tell an organizer ${code != null ? 'that code' : 'what you were doing'}.';
 
 String friendlyError(Object error) {
   if (error is AppError) return error.message;
-  if (error is FirebaseException) return _messages[error.code] ?? 'Something went wrong. Please try again.';
-  if (error is TimeoutException) return "Can't reach the server. Check your connection and try again.";
-  return 'Something went wrong. Please try again.';
+  if (error is FirebaseException) return _messages[error.code] ?? _unexpected(error.code);
+  if (error is TimeoutException) {
+    return "The server didn't respond within 20 seconds. Check your internet connection, then try again.";
+  }
+  return _unexpected(null);
 }
 
 /// Firestore queues writes while offline and their futures never finish, which would leave buttons
@@ -113,7 +140,7 @@ Future<void> takeTask(String id, String uid) async {
     await _send(_db.doc('tasks/$id').update({'assigneeId': uid}));
   } on FirebaseException catch (e) {
     // The rules only refuse this when someone else claimed it first.
-    if (e.code == 'permission-denied') throw AppError('Someone else just took this task.');
+    if (e.code == 'permission-denied') throw AppError('Someone else took this task a moment before you. Pick another task that still needs someone.');
     rethrow;
   }
 }
@@ -167,7 +194,7 @@ Future<void> unbanMember(Ban ban) {
 // ---- Direct messages ----
 
 String conversationIdFor(String a, String b) {
-  if (a.isEmpty || b.isEmpty || a == b) throw AppError('A conversation needs two different members.');
+  if (a.isEmpty || b.isEmpty || a == b) throw AppError("You can't start a conversation with yourself. Open someone else's profile and tap Message.");
   final ids = [a, b]..sort();
   return ids.map((id) => Uri.encodeComponent(id).replaceAll('~', '%7E')).join('~');
 }
@@ -193,13 +220,13 @@ Future<String> openConversation(String uid, String otherUid) async {
 
 Future<void> sendDirectMessage(String conversationId, String senderId, String value) async {
   final text = value.trim();
-  if (text.isEmpty || text.length > maxMessageLength) throw AppError('Enter a message up to 2000 characters.');
+  if (text.isEmpty || text.length > maxMessageLength) throw AppError('Messages must be 1 to 2,000 characters. Add some text or shorten it, then send again.');
   final convRef = _db.doc('conversations/$conversationId');
   final msgRef = convRef.collection('messages').doc();
   await _send(_db.runTransaction((tx) async {
     final snap = await tx.get(convRef);
     final ids = (snap.data()?['participantIds'] as List?) ?? const [];
-    if (!snap.exists || !ids.contains(senderId)) throw AppError("You can't send messages in this conversation.");
+    if (!snap.exists || !ids.contains(senderId)) throw AppError("You're not part of this conversation, so you can't send messages in it. Open Chat › Messages to see your own conversations.");
     tx.set(msgRef, {'senderId': senderId, 'text': text, 'createdAt': _now});
     tx.update(convRef, {'updatedAt': _now, 'lastMessage': text, 'lastMessageId': msgRef.id, 'lastSenderId': senderId});
   }));
@@ -217,7 +244,7 @@ Future<void> deleteRoom(String roomId) => _send(_db.doc('chatRooms/$roomId').del
 
 Future<void> sendRoomMessage(String roomId, String senderId, String value) {
   final text = value.trim();
-  if (text.isEmpty || text.length > maxMessageLength) throw AppError('Enter a message up to 2000 characters.');
+  if (text.isEmpty || text.length > maxMessageLength) throw AppError('Messages must be 1 to 2,000 characters. Add some text or shorten it, then send again.');
   return _send(_db.collection('chatRooms/$roomId/messages').doc().set({'senderId': senderId, 'text': text, 'createdAt': _now}));
 }
 

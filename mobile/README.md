@@ -24,7 +24,7 @@ Everything on the website:
 Plus the two new features:
 
 - **Voice-to-text:** every search box, title, description, comment and message box has a mic button. It uses the phone's own speech recognition.
-- **AI search:** the ✨ button in the top bar, or **Ask AI search** on Home. Ask in plain words, typed or spoken. A spoken question is searched as soon as you stop talking. It uses Gemini through Firebase AI Logic, the same way as the website (see the main README, step 8).
+- **AI search:** its own tab in the bottom bar, also reachable from **Ask AI search** on Home. Ask in plain words, typed or spoken. A spoken question is searched as soon as you stop talking. It uses Gemini through Firebase AI Logic, the same way as the website (see the main README, step 8).
 
 ## Installing on an iPhone
 

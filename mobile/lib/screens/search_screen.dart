@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../data/api.dart' as api;
 import '../data/store.dart';
 import '../logic/ai_catalog.dart';
 import '../ui/nav.dart';
@@ -17,6 +18,9 @@ const _examples = [
   'Ways to help kids in the neighborhood',
 ];
 
+/// The AI search box, so the "/" keyboard shortcut can put the cursor in it.
+final searchFocus = FocusNode();
+
 /// AI search: ask in plain words, by typing or by voice. A spoken question is searched as soon as you stop talking.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -28,22 +32,38 @@ class _SearchScreenState extends State<SearchScreen> with ActionState {
   final _question = TextEditingController();
   SearchResult? _result;
   String _asked = '';
+  // Counts searches, so the answer to a cancelled (or replaced) search is ignored when it arrives.
+  int _searchId = 0;
 
-  void _search(String text) {
+  Future<void> _search(String text) async {
     final q = text.trim();
     if (q.isEmpty || busy) return;
     FocusScope.of(context).unfocus();
     final store = Store.read(context);
+    final id = ++_searchId;
     setState(() {
       _question.text = q;
       _asked = q;
       _result = null;
+      error = null;
+      busy = true;
     });
-    run(() async {
+    try {
       final result = await aiSearch(q, members: store.members, issues: store.issues, tasks: store.tasks, me: store.member!);
-      if (mounted) setState(() => _result = result);
-    });
+      if (mounted && id == _searchId) setState(() => _result = result);
+    } catch (e) {
+      if (mounted && id == _searchId) setState(() => error = api.friendlyError(e));
+    } finally {
+      if (mounted && id == _searchId) setState(() => busy = false);
+    }
   }
+
+  /// Stops waiting for the answer and keeps the question, so it can be fixed and asked again.
+  void _cancel() => setState(() {
+        _searchId++;
+        busy = false;
+        error = null;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +72,7 @@ class _SearchScreenState extends State<SearchScreen> with ActionState {
     final scheme = Theme.of(context).colorScheme;
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('AI search')),
+      appBar: pageBar(context, selfKey: 'search', selfLabel: 'AI search', title: const Text('AI search')),
       body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         const PageHeader(eyebrow: communityName, title: 'Ask anything.', lede: 'Search issues, tasks and people in plain words. Type, or tap the mic and speak.'),
         Padding(
@@ -61,6 +81,7 @@ class _SearchScreenState extends State<SearchScreen> with ActionState {
             Expanded(
               child: VoiceTextField(
                 controller: _question,
+                focusNode: searchFocus,
                 hint: 'e.g. Unclaimed tasks due this week',
                 maxLength: 300,
                 micLabel: 'Ask by voice',
@@ -74,10 +95,12 @@ class _SearchScreenState extends State<SearchScreen> with ActionState {
             const SizedBox(width: 8),
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: FilledButton(
-                onPressed: busy || _question.text.trim().isEmpty ? null : () => _search(_question.text),
-                child: Text(busy ? '…' : 'Search'),
-              ),
+              child: busy
+                  ? OutlinedButton(onPressed: _cancel, child: const Text('Cancel'))
+                  : FilledButton(
+                      onPressed: _question.text.trim().isEmpty ? null : () => _search(_question.text),
+                      child: const Text('Search'),
+                    ),
             ),
           ]),
         ),

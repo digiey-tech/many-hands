@@ -196,5 +196,5 @@ class Ban {
   }
 }
 
-const taskStatusLabels = {'todo': 'To do', 'doing': 'Doing', 'done': 'Done'};
+const taskStatusLabels = {'todo': 'To do', 'doing': 'In progress', 'done': 'Finished'};
 const issueStatusLabels = {'open': 'Open', 'in_progress': 'In progress', 'resolved': 'Resolved'};

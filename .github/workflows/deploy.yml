@@ -29,10 +29,11 @@ jobs:
         env:
           # Assets load from /<repo-name>/, whatever the repo is called.
           VITE_BASE: /${{ github.event.repository.name }}/
-          # The assistant (src/assistant/). On by default; to switch it off, add a repository
-          # variable VITE_ENABLE_ASSISTANT = false (Settings > Secrets and variables > Actions > Variables)
-          # and re-run this workflow. The Worker URL is public; the model key lives only in the Worker.
-          VITE_ENABLE_ASSISTANT: ${{ vars.VITE_ENABLE_ASSISTANT || 'true' }}
+          # The assistant (src/assistant/). Off: the Worker below only accepts logins from the original
+          # project's Firebase, so it can't work for this one (AI search does the same job and works).
+          # To turn it on, deploy your own Worker (worker/), point VITE_CHAT_ENDPOINT at it, and add a
+          # repository variable VITE_ENABLE_ASSISTANT = true (Settings > Secrets and variables > Actions > Variables).
+          VITE_ENABLE_ASSISTANT: ${{ vars.VITE_ENABLE_ASSISTANT || 'false' }}
           VITE_CHAT_ENDPOINT: https://many-hands-chat.jmielk92.workers.dev
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

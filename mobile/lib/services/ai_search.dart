@@ -67,8 +67,8 @@ Future<SearchResult> aiSearch(String question, {
       throw AppError('AI search is blocked by Firebase App Check. An organizer needs to turn off App Check enforcement for AI Logic in the Firebase console.');
     }
     if (RegExp(r'quota|429|RESOURCE_EXHAUSTED', caseSensitive: false).hasMatch(text)) {
-      throw AppError('AI search is busy right now. Wait a minute and try again.');
+      throw AppError('AI search has hit its usage limit for the moment. Wait a minute, then try again.');
     }
-    throw AppError("AI search couldn't answer that. Check your connection and try again.");
+    throw AppError("AI search didn't get an answer from Gemini. Check your internet connection and try again. If it keeps happening, tell an organizer.");
   }
 }

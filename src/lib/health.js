@@ -6,10 +6,11 @@ export function issueHealth(tasks) {
   const unassigned = tasks.filter((t) => !t.assigneeId).length;
   const assigned = total - unassigned;
   let label;
-  if (total === 0) label = 'Orphaned';
-  else if (unassigned === 0) label = 'Covered';
-  else if (unassigned > total / 2) label = 'At risk';
-  else label = 'Thin';
+  if (total === 0) label = 'No tasks';
+  else if (assigned === 0) label = 'No tasks covered';
+  else if (unassigned === 0) label = 'All tasks covered';
+  else if (unassigned > total / 2) label = 'Few tasks covered';
+  else label = 'Most tasks covered';
   return { label, total, assigned, unassigned };
 }
 
@@ -25,9 +26,10 @@ export function groupTasks(tasks) {
 }
 
 export function healthSentence({ label, total, unassigned }) {
-  if (label === 'Orphaned') return 'No tasks yet. Add the first one.';
-  if (label === 'Covered') return 'Every task has someone.';
+  if (label === 'No tasks') return 'No tasks yet. Add the first one.';
+  if (label === 'All tasks covered') return 'Every task has someone.';
   const left = `${unassigned} still ${unassigned === 1 ? 'needs' : 'need'} a person.`;
-  if (label === 'At risk') return `Most tasks need someone. ${left}`;
+  if (label === 'No tasks covered') return `Nobody has taken a task yet. ${left}`;
+  if (label === 'Few tasks covered') return `Most tasks need someone. ${left}`;
   return `${unassigned * 2 === total ? 'Half the' : 'Most'} tasks have someone. ${left}`;
 }

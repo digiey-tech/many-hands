@@ -42,9 +42,9 @@ function NewRoomForm() {
 
   const submit = (event) => {
     event.preventDefault();
-    run(async () => {
+    run(async (waiting) => {
       const id = await createRoom(user.uid, { name, description });
-      navigate(`/chat/${id}`);
+      if (waiting()) navigate(`/chat/${id}`);
     });
   };
 

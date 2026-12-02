@@ -24,10 +24,10 @@ class _AdminScreenState extends State<AdminScreen> with ActionState {
   @override
   Widget build(BuildContext context) {
     final store = Store.of(context);
-    if (!store.isAdmin) return Scaffold(appBar: AppBar(), body: const PageHeader(title: 'Admins only.'));
+    if (!store.isAdmin) return Scaffold(appBar: pageBar(context, selfKey: 'admin', selfLabel: 'Admin', up: tabRootLink(meTab, 'Me')), body: const PageHeader(title: 'Admins only.'));
     final tones = Tones.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Admin')),
+      appBar: pageBar(context, selfKey: 'admin', selfLabel: 'Admin', title: const Text('Admin'), up: tabRootLink(meTab, 'Me')),
       body: StreamBuilder<Set<String>>(
         stream: _admins,
         builder: (context, adminSnap) {
@@ -74,6 +74,7 @@ class _AdminScreenState extends State<AdminScreen> with ActionState {
             StreamBuilder<List<Ban>>(
               stream: _bans,
               builder: (context, snap) {
+                if (snap.hasError) return EmptyNote("The list of removed members couldn't load. ${api.friendlyError(snap.error!)}");
                 if (!snap.hasData) return const EmptyNote('Loading…');
                 if (snap.data!.isEmpty) return const EmptyNote('Nobody has been removed.');
                 return Column(children: [
@@ -99,10 +100,11 @@ class _AdminScreenState extends State<AdminScreen> with ActionState {
                   subtitle: Text('By ${store.who(i.ownerId)} · ${plural(taskIds.length, 'task')}'),
                   onTap: () => openIssue(context, i.id),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton(tooltip: 'Edit issue', icon: const Icon(Icons.edit_outlined), onPressed: () => openIssueForm(context, issueId: i.id)),
-                    IconButton(
-                      tooltip: 'Delete issue',
-                      icon: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+                    LabeledAction(icon: Icons.edit_outlined, label: 'Edit', onPressed: () => openIssueForm(context, issueId: i.id)),
+                    LabeledAction(
+                      icon: Icons.delete_outline,
+                      label: 'Delete',
+                      danger: true,
                       onPressed: busy
                           ? null
                           : () async {

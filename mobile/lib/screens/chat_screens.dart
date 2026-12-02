@@ -135,17 +135,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> with ActionState {
       builder: (context, roomSnap) {
         final room = roomSnap.data;
         if (roomSnap.connectionState != ConnectionState.waiting && room == null) {
-          return Scaffold(appBar: AppBar(), body: const PageHeader(title: 'This room was closed.', lede: 'Its creator or an admin closed it.'));
+          return Scaffold(appBar: pageBar(context, selfKey: 'room:${widget.roomId}', selfLabel: 'Closed room', up: tabRootLink(chatTab, 'Chat')), body: const PageHeader(title: 'This room was closed.', lede: 'Its creator or an admin closed it.'));
         }
         final canClose = room != null && !room.builtIn && (room.createdBy == store.uid || store.isAdmin);
         return Scaffold(
-          appBar: AppBar(
+          appBar: pageBar(
+            context,
+            selfKey: 'room:${widget.roomId}',
+            selfLabel: room == null ? 'Chat room' : '#${room.name}',
+            up: tabRootLink(chatTab, 'Chat'),
             title: Text(room == null ? 'Chat' : '# ${room.name}'),
             actions: [
               if (canClose)
-                IconButton(
-                  tooltip: 'Close room',
-                  icon: const Icon(Icons.delete_outline),
+                LabeledAction(
+                  icon: Icons.delete_outline,
+                  label: 'Close room',
+                  danger: true,
                   onPressed: () async {
                     if (!await confirmAction(context, 'Close this room for everyone? Its messages stay hidden.', confirm: 'Close room')) return;
                     final ok = await run(() async {
@@ -231,7 +236,11 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final otherId = widget.conversationId.split('~').map(Uri.decodeComponent).firstWhere((id) => id != store.uid, orElse: () => '');
     final name = store.nameOf(otherId);
     return Scaffold(
-      appBar: AppBar(
+      appBar: pageBar(
+        context,
+        selfKey: 'conversation:${widget.conversationId}',
+        selfLabel: name,
+        up: tabRootLink(chatTab, 'Chat'),
         title: InkWell(
           onTap: () => openMember(context, otherId),
           child: Row(mainAxisSize: MainAxisSize.min, children: [Avatar(id: otherId, name: name, size: 30), const SizedBox(width: 8), Flexible(child: Text(name))]),

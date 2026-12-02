@@ -17,22 +17,25 @@ Health issueHealth(List<TaskItem> tasks) {
   final assigned = total - unassigned;
   String label;
   if (total == 0) {
-    label = 'Orphaned';
+    label = 'No tasks';
+  } else if (assigned == 0) {
+    label = 'No tasks covered';
   } else if (unassigned == 0) {
-    label = 'Covered';
+    label = 'All tasks covered';
   } else if (unassigned > total / 2) {
-    label = 'At risk';
+    label = 'Few tasks covered';
   } else {
-    label = 'Thin';
+    label = 'Most tasks covered';
   }
   return Health(label, total, assigned, unassigned);
 }
 
 String healthSentence(Health h) {
-  if (h.label == 'Orphaned') return 'No tasks yet. Add the first one.';
-  if (h.label == 'Covered') return 'Every task has someone.';
+  if (h.label == 'No tasks') return 'No tasks yet. Add the first one.';
+  if (h.label == 'All tasks covered') return 'Every task has someone.';
   final left = '${h.unassigned} still ${h.unassigned == 1 ? 'needs' : 'need'} a person.';
-  if (h.label == 'At risk') return 'Most tasks need someone. $left';
+  if (h.label == 'No tasks covered') return 'Nobody has taken a task yet. $left';
+  if (h.label == 'Few tasks covered') return 'Most tasks need someone. $left';
   return '${h.unassigned * 2 == h.total ? 'Half the' : 'Most'} tasks have someone. $left';
 }
 

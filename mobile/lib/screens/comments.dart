@@ -60,6 +60,7 @@ class _CommentsSectionState extends State<CommentsSection> with ActionState {
         builder: (context, snap) {
           final comments = snap.data ?? const <Comment>[];
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (snap.hasError) ErrorNote("The comments couldn't load. ${api.friendlyError(snap.error!)}"),
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Expanded(child: Semantics(header: true, child: Text(widget.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)))),
               Text(plural(comments.length, 'comment'), style: TextStyle(color: tones.muted)),
@@ -152,7 +153,7 @@ class _CommentTileState extends State<_CommentTile> with ActionState {
               onPressed: busy
                   ? null
                   : () => run(() async {
-                        if (_text.text.trim().isEmpty) throw api.AppError('A comment needs some text.');
+                        if (_text.text.trim().isEmpty) throw api.AppError('The comment is empty. Type something, or tap Cancel to keep the old text.');
                         await api.updateComment(widget.collection, c.id, _text.text.trim());
                         setState(() => _editing = false);
                       }),

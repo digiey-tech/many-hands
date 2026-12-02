@@ -51,9 +51,9 @@ export default function MemberProfile() {
   const hasPhone = phoneDigits(member.phone).length === 10;
   const theirIssues = issues.filter((i) => i.ownerId === member.id);
   const theirTasks = tasks.filter((t) => t.assigneeId === member.id).sort(bySoonestDue);
-  const startConversation = () => run(async () => {
+  const startConversation = () => run(async (waiting) => {
     const conversationId = await openConversation(user.uid, member.id);
-    navigate(`/messages/${conversationId}`);
+    if (waiting()) navigate(`/messages/${conversationId}`);
   });
 
   return (

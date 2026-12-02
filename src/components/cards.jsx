@@ -6,7 +6,7 @@ import { issueHealth } from '../lib/health.js';
 import { takeTask } from '../lib/api.js';
 import { DueBadge, ErrorNote, HealthBadge, ISSUE_STATUS, LockNote, StatusBadge, firstName } from './ui.jsx';
 
-const BAR_COLOR = { Covered: 'var(--covered-fg)', Thin: 'var(--bar-thin)', 'At risk': 'var(--risk-fg)', Orphaned: 'var(--orphan-fg)' };
+const BAR_COLOR = { 'All tasks covered': 'var(--covered-fg)', 'Most tasks covered': 'var(--bar-thin)', 'Few tasks covered': 'var(--risk-fg)', 'No tasks covered': 'var(--risk-fg)', 'No tasks': 'var(--orphan-fg)' };
 
 export function TakeButton({ taskId }) {
   const { user } = useAuth();
@@ -56,19 +56,19 @@ export function HeldTaskCard({ task }) {
       {mine ? (
         <>
           <span className="muted">{TASK_LABEL[task.status]}</span>
-          <span className="accent-text">Open, edit or comment ›</span>
+          <span className="accent-text">Open to update or comment ›</span>
         </>
       ) : (
         <>
           <span className="muted">{name}</span>
-          <LockNote>Only {firstName(name)} can edit this.</LockNote>
+          <LockNote>Only its creator or the issue owner can edit this.</LockNote>
         </>
       )}
     </article>
   );
 }
 
-const TASK_LABEL = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const TASK_LABEL = { todo: 'To do', doing: 'In progress', done: 'Finished' };
 
 export function IssueCard({ issue, selected, tinted }) {
   const { user } = useAuth();

@@ -29,7 +29,7 @@ export function useDictation(onText) {
       if (text.trim()) latest.current(text);
     };
     r.onerror = (event) => {
-      if (event.error !== 'aborted') setError(SPEECH_ERRORS[event.error] || "Voice input stopped. Tap the mic to try again.");
+      if (event.error !== 'aborted') setError(SPEECH_ERRORS[event.error] || `Voice input stopped unexpectedly (${event.error}). Tap the mic to try again, or type instead.`);
     };
     r.onend = () => {
       recognition.current = null;

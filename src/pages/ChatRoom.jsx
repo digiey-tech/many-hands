@@ -96,9 +96,9 @@ export default function ChatRoom() {
     });
   };
 
-  const closeRoom = () => closer.run(async () => {
+  const closeRoom = () => closer.run(async (waiting) => {
     await deleteRoom(roomId);
-    navigate('/chat');
+    if (waiting()) navigate('/chat');
   });
 
   if (loadError || room === null) {

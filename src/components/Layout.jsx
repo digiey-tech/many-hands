@@ -3,8 +3,9 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { useTheme } from '../lib/theme.jsx';
+import { useKeyboardShortcuts } from '../lib/shortcuts.js';
 import AssistantMount from '../assistant/index.jsx';
-import { Avatar, Icons, Loading, Logo } from './ui.jsx';
+import { Avatar, Icons, LoadProblem, Loading, Logo } from './ui.jsx';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: Icons.home, end: true },
@@ -16,13 +17,36 @@ const LINKS = [
   { to: '/me', label: 'Me', icon: Icons.me },
 ];
 const ADMIN_LINK = { to: '/admin', label: 'Admin', icon: Icons.admin };
+const ADMIN_LINKS = [...LINKS, ADMIN_LINK];
+
+// The menu, in order. Keyboard shortcuts 1-8 follow this order.
+export const menuLinks = (isAdmin) => (isAdmin ? ADMIN_LINKS : LINKS);
 
 // One <nav>: a bottom bar under 900px, a left sidebar from 900px up.
 export default function Layout() {
-  const { member, isAdmin } = useAuth();
+  const { user, member, isAdmin } = useAuth();
   const { dark, toggle } = useTheme();
-  const links = isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
-  const { loading } = useData();
+  const links = menuLinks(isAdmin);
+  const { loading, loadError, tasks, issues, nameOf } = useData();
+
+  // Only a task's creator or its issue's owner can edit it (the same rule as firestore.rules).
+  const taskInfo = (taskId) => {
+    const task = tasks.find((t) => t.id === taskId);
+    const issue = task && issues.find((i) => i.id === task.issueId);
+    return { task, ownerId: issue?.ownerId };
+  };
+  useKeyboardShortcuts({
+    links,
+    canEditTask: (taskId) => {
+      const { task, ownerId } = taskInfo(taskId);
+      return Boolean(task) && (task.createdBy === user.uid || ownerId === user.uid);
+    },
+    whoCanEditTask: (taskId) => {
+      const { task, ownerId } = taskInfo(taskId);
+      if (!task) return 'It may have been deleted.';
+      return `Only ${nameOf(task.createdBy)} (who created it) or ${nameOf(ownerId)} (the issue's owner) can edit it.`;
+    },
+  });
   const online = useOnline();
   const { pathname } = useLocation();
 
@@ -66,7 +90,7 @@ export default function Layout() {
             You're offline. What you've already seen is saved on this device.
           </div>
         )}
-        {loading ? <Loading /> : <Outlet />}
+        {loadError && loading ? <LoadProblem message={`The community's members, issues and tasks couldn't load. ${loadError}`} /> : loading ? <Loading /> : <Outlet />}
       </main>
       {!loading && <AssistantMount />}
     </div>

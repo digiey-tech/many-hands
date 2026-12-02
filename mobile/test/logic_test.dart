@@ -13,10 +13,11 @@ TaskItem task(String id, String issueId, {String status = 'todo', String? assign
 void main() {
   group('issue health', () {
     test('labels follow how many tasks still need someone', () {
-      expect(issueHealth([]).label, 'Orphaned');
-      expect(issueHealth([task('a', 'i', assigneeId: 'u')]).label, 'Covered');
-      expect(issueHealth([task('a', 'i', assigneeId: 'u'), task('b', 'i')]).label, 'Thin');
-      expect(issueHealth([task('a', 'i', assigneeId: 'u'), task('b', 'i'), task('c', 'i')]).label, 'At risk');
+      expect(issueHealth([]).label, 'No tasks');
+      expect(issueHealth([task('a', 'i'), task('b', 'i')]).label, 'No tasks covered');
+      expect(issueHealth([task('a', 'i', assigneeId: 'u')]).label, 'All tasks covered');
+      expect(issueHealth([task('a', 'i', assigneeId: 'u'), task('b', 'i')]).label, 'Most tasks covered');
+      expect(issueHealth([task('a', 'i', assigneeId: 'u'), task('b', 'i'), task('c', 'i')]).label, 'Few tasks covered');
     });
     test('sentences', () {
       expect(healthSentence(issueHealth([task('a', 'i', assigneeId: 'u'), task('b', 'i')])), 'Half the tasks have someone. 1 still needs a person.');

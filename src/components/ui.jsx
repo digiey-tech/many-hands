@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { formatDue, isOverdue } from '../lib/dates.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
 
-export const TASK_STATUS = { todo: 'To do', doing: 'Doing', done: 'Done' };
+export const TASK_STATUS = { todo: 'To do', doing: 'In progress', done: 'Finished' };
 export const ISSUE_STATUS = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
@@ -76,14 +76,15 @@ export function Avatar({ id = '', name = '', size = 36 }) {
   );
 }
 
-const HEALTH_TONE = { Covered: 'covered', Thin: 'thin', 'At risk': 'risk', Orphaned: 'orphan', Unclaimed: 'open' };
+const HEALTH_TONE = { 'All tasks covered': 'covered', 'Most tasks covered': 'thin', 'Few tasks covered': 'risk', 'No tasks covered': 'risk', 'No tasks': 'orphan', Unclaimed: 'open' };
 
 function HealthGlyph({ label }) {
   const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-  if (label === 'Covered') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>;
-  if (label === 'Thin') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>;
-  if (label === 'At risk') return <svg {...common}><path d="M12 4l9 16H3z" /><path d="M12 10v4" /><path d="M12 17v.01" /></svg>;
-  if (label === 'Orphaned') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>;
+  if (label === 'All tasks covered') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>;
+  if (label === 'Most tasks covered') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg>;
+  if (label === 'Few tasks covered') return <svg {...common}><path d="M12 4l9 16H3z" /><path d="M12 10v4" /><path d="M12 17v.01" /></svg>;
+  if (label === 'No tasks covered') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></svg>;
+  if (label === 'No tasks') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>;
   return <svg {...common} strokeDasharray="3.2 3"><circle cx="12" cy="12" r="9" /></svg>;
 }
 
@@ -129,8 +130,27 @@ export function ErrorNote({ children }) {
   return <div role="alert" className="error-note">{children}</div>;
 }
 
+const SLOW_LOAD_MS = 10000;
+
+// After 10 seconds without data, says so and offers a way out instead of spinning forever.
 export function Loading() {
-  return <div className="loading" role="status">Loading…</div>;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_LOAD_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return <div className="loading" role="status">Loading…</div>;
+  return <LoadProblem message="This is taking more than 10 seconds to load. Check your internet connection, then try again." />;
+}
+
+// A loading failure, with Try again (reloads the page) as the fix.
+export function LoadProblem({ message }) {
+  return (
+    <div className="loading load-problem" role="alert">
+      <p>{message}</p>
+      <button type="button" className="pill" onClick={() => window.location.reload()}>Try again</button>
+    </div>
+  );
 }
 
 // Password field with a Show/Hide button, so people can check what they typed before submitting.

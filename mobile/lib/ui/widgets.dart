@@ -1,4 +1,6 @@
 // Small building blocks shared by every screen.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/api.dart' as api;
@@ -58,14 +60,15 @@ class ToneBadge extends StatelessWidget {
 
 Tone healthTone(BuildContext context, String label) {
   final t = Tones.of(context);
-  return switch (label) { 'Covered' => t.covered, 'Thin' => t.thin, 'At risk' => t.risk, 'Orphaned' => t.orphan, _ => t.open };
+  return switch (label) { 'All tasks covered' => t.covered, 'Most tasks covered' => t.thin, 'Few tasks covered' => t.risk, 'No tasks covered' => t.risk, 'No tasks' => t.orphan, _ => t.open };
 }
 
 IconData healthIcon(String label) => switch (label) {
-      'Covered' => Icons.check_circle_outline,
-      'Thin' => Icons.contrast,
-      'At risk' => Icons.warning_amber_rounded,
-      'Orphaned' => Icons.remove_circle_outline,
+      'All tasks covered' => Icons.check_circle_outline,
+      'Most tasks covered' => Icons.contrast,
+      'Few tasks covered' => Icons.warning_amber_rounded,
+      'No tasks covered' => Icons.highlight_off,
+      'No tasks' => Icons.remove_circle_outline,
       _ => Icons.radio_button_unchecked,
     };
 
@@ -130,6 +133,42 @@ class ErrorNote extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: scheme.error.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
         child: Text(message!, style: TextStyle(color: scheme.error, fontSize: 15)),
+      ),
+    );
+  }
+}
+
+/// A button with an icon and a small text label under it, so it's always clear what it does.
+class LabeledAction extends StatelessWidget {
+  const LabeledAction({super.key, required this.icon, required this.label, required this.onPressed, this.danger = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = onPressed == null ? Tones.of(context).muted : (danger ? scheme.error : scheme.onSurface);
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 2),
+              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -217,22 +256,57 @@ class Loading extends StatelessWidget {
 // ---- Actions: busy state, inline error, confirm ----
 
 /// Runs an async action and tracks its busy and error state for the button that started it.
+/// If it takes more than a few seconds, a bar offers "Stop waiting": that frees the button and ignores the
+/// outcome (run returns null), though a change already sent may still be saved when it reaches the server.
 mixin ActionState<T extends StatefulWidget> on State<T> {
   bool busy = false;
   String? error;
+  int _runId = 0;
+
+  /// False once someone has stopped waiting, so a slow save that finishes later doesn't move them elsewhere.
+  bool get stillWaiting => busy;
 
   Future<R?> run<R>(Future<R> Function() action) async {
+    final id = ++_runId;
+    bool current() => mounted && id == _runId;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? slowBar;
     setState(() {
       busy = true;
       error = null;
     });
+    final timer = Timer(const Duration(seconds: 3), () {
+      if (!current() || messenger == null) return;
+      slowBar = messenger.showSnackBar(SnackBar(
+        content: const Text('This is taking longer than usual.'),
+        duration: const Duration(minutes: 5),
+        action: SnackBarAction(
+          label: 'Stop waiting',
+          onPressed: () {
+            if (current()) {
+              setState(() {
+                _runId++;
+                busy = false;
+              });
+            }
+            messenger.showSnackBar(const SnackBar(
+              content: Text('Stopped waiting. If the change reaches the server, it will still be saved.'),
+              duration: Duration(seconds: 6),
+            ));
+          },
+        ),
+      ));
+    });
     try {
-      return await action();
+      final result = await action();
+      return current() ? result : null;
     } catch (e) {
-      if (mounted) setState(() => error = api.friendlyError(e));
+      if (current()) setState(() => error = api.friendlyError(e));
       return null;
     } finally {
-      if (mounted) setState(() => busy = false);
+      timer.cancel();
+      slowBar?.close();
+      if (current()) setState(() => busy = false);
     }
   }
 }
@@ -281,9 +355,11 @@ class VoiceTextField extends StatefulWidget {
     this.autofocus = false,
     this.replaceOnSpeech = false,
     this.keyboardType,
+    this.focusNode,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final String? label;
   final String? hint;
   final int? maxLength;
@@ -362,6 +438,7 @@ class _VoiceTextFieldState extends State<VoiceTextField> {
     final error = !listening && _dictation.errorOwner == this ? _dictation.error : null;
     return TextFormField(
       controller: widget.controller,
+      focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       minLines: widget.minLines,
       maxLines: widget.maxLines,
@@ -400,7 +477,7 @@ class IssueCard extends StatelessWidget {
     final health = issueHealth(store.tasksFor(issue.id));
     final owner = store.who(issue.ownerId);
     final percent = health.total == 0 ? 0.0 : health.assigned / health.total;
-    final barColor = switch (health.label) { 'Covered' => tones.covered.fg, 'Thin' => tones.barThin, 'At risk' => tones.risk.fg, _ => tones.orphan.fg };
+    final barColor = switch (health.label) { 'All tasks covered' => tones.covered.fg, 'Most tasks covered' => tones.barThin, 'Few tasks covered' || 'No tasks covered' => tones.risk.fg, _ => tones.orphan.fg };
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -425,7 +502,7 @@ class IssueCard extends StatelessWidget {
               child: LinearProgressIndicator(value: percent, minHeight: 6, color: barColor, backgroundColor: tones.todo.bg),
             ),
             const SizedBox(height: 8),
-            Text('${health.assigned} of ${plural(health.total, 'task')} have someone · Owner: $owner',
+            Text('${health.assigned} of ${health.total} ${health.total == 1 ? 'task has' : 'tasks have'} someone · Owner: $owner',
                 style: TextStyle(color: tones.muted, fontSize: 13)),
           ]),
         ),

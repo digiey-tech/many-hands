@@ -8,12 +8,12 @@ export const SpeechRecognition = typeof window === 'undefined'
 export const speechSupported = Boolean(SpeechRecognition);
 
 export const SPEECH_ERRORS = {
-  'not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
-  'service-not-allowed': 'Microphone access is blocked. Allow it in your browser settings to use voice input.',
-  'audio-capture': 'No microphone was found.',
-  network: 'Voice input needs an internet connection.',
-  'no-speech': "Didn't hear anything. Tap the mic and try again.",
-  'language-not-supported': "Voice input doesn't support your device's language yet.",
+  'not-allowed': 'The browser is blocking the microphone. Allow microphone access for this site in your browser settings, then tap the mic again.',
+  'service-not-allowed': 'The browser is blocking speech recognition. Allow microphone access for this site in your browser settings, then tap the mic again.',
+  'audio-capture': 'No microphone was found. Connect or turn on a microphone, then tap the mic again.',
+  network: 'Voice input needs the internet, and this device is offline. Reconnect, then tap the mic again.',
+  'no-speech': "Didn't hear any speech. Tap the mic and speak right away, close to the microphone.",
+  'language-not-supported': "Voice input doesn't support your browser's language. Type instead, or switch the browser language to English.",
 };
 
 // Adds what was spoken to the end of what's already typed, with a space between,

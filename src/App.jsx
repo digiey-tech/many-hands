@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { DataProvider } from './lib/data.jsx';
 import { ThemeProvider } from './lib/theme.jsx';
 import Layout from './components/Layout.jsx';
+import SlowBar from './components/SlowBar.jsx';
 import { Loading, Logo } from './components/ui.jsx';
 import AuthPage, { FinishProfile } from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
@@ -23,6 +24,7 @@ import Me from './pages/Me.jsx';
 import EditProfile from './pages/EditProfile.jsx';
 import Admin from './pages/Admin.jsx';
 import Search from './pages/Search.jsx';
+import Shortcuts from './pages/Shortcuts.jsx';
 
 function Gate() {
   const { user, member, banned, isAdmin } = useAuth();
@@ -49,6 +51,7 @@ function Gate() {
               </Route>
             </Route>
             <Route path="search" element={<Search />} />
+            <Route path="shortcuts" element={<Shortcuts />} />
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="members" element={<Members />} />
             <Route path="members/:memberId" element={<MemberProfile />} />
@@ -106,6 +109,7 @@ export default function App() {
           <Gate />
         </AuthProvider>
       ) : <SetupNeeded />}
+      <SlowBar />
     </ThemeProvider>
   );
 }

@@ -24,7 +24,7 @@ export default function EditProfile() {
     e.preventDefault();
     setNotice('');
     const newEmail = email.trim();
-    run(async () => {
+    run(async (waiting) => {
       let emailResult = 'unchanged';
       if (newEmail.toLowerCase() !== auth.currentUser.email.toLowerCase()) {
         try {
@@ -37,7 +37,7 @@ export default function EditProfile() {
             return;
           }
           if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-            setError("That password isn't right. Try again.");
+            setError('That password is wrong. Check it for typos and try again. If you\'ve forgotten it, log out and use "Forgot your password?".');
             return;
           }
           setError(friendlyError(err));
@@ -52,7 +52,7 @@ export default function EditProfile() {
         setNotice(`Saved. We sent a link to ${newEmail}. Your email changes after you click it and log in again.`);
         return;
       }
-      close();
+      if (waiting()) close();
     });
   };
 

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
-import { useAction } from '../lib/errors.js';
+import { friendlyError } from '../lib/errors.js';
 import { appendSpeech, speechSupported } from '../lib/speech.js';
 import { TopBar } from '../components/Layout.jsx';
 import { IssueCard, taskPath } from '../components/cards.jsx';
@@ -26,21 +26,53 @@ export default function Search() {
   const [question, setQuestion] = useState('');
   const [result, setResult] = useState(null);
   const [asked, setAsked] = useState('');
-  const { busy, error, run } = useAction();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // The search in flight, so Cancel can stop it.
+  const running = useRef(null);
   const inputRef = useRef(null);
   const issueTitle = (id) => issues.find((i) => i.id === id)?.title;
 
-  const search = (text) => {
+  // Leaving the page stops a search that's still running.
+  useEffect(() => () => running.current?.abort(), []);
+
+  // Arriving by the "/" shortcut puts the cursor straight in the box.
+  const focusRequest = useLocation().state?.focus;
+  useEffect(() => {
+    if (focusRequest) inputRef.current?.focus();
+  }, [focusRequest]);
+
+  const search = async (text) => {
     const q = text.trim();
     if (!q || busy) return;
+    const controller = new AbortController();
+    running.current = controller;
     setQuestion(q);
     setAsked(q);
-    run(async () => {
+    setResult(null);
+    setError('');
+    setBusy(true);
+    try {
       // Loaded on first search, so the AI SDK never slows down the rest of the app.
       const { aiSearch } = await import('../lib/ai-search.js');
-      setResult(null);
-      setResult(await aiSearch(q, { members, issues, tasks, me: member }));
-    });
+      const found = await aiSearch(q, { members, issues, tasks, me: member }, { signal: controller.signal });
+      if (!controller.signal.aborted) setResult(found);
+    } catch (e) {
+      if (!controller.signal.aborted) setError(friendlyError(e));
+    } finally {
+      if (running.current === controller) {
+        running.current = null;
+        setBusy(false);
+      }
+    }
+  };
+
+  // Stops the search and keeps the question, so it can be fixed and asked again.
+  const cancel = () => {
+    running.current?.abort();
+    running.current = null;
+    setBusy(false);
+    inputRef.current?.focus();
   };
 
   const submit = (e) => {
@@ -82,9 +114,11 @@ export default function Search() {
                 onChange={(e) => setQuestion(e.target.value)}
               />
             </VoiceField>
-            <button type="submit" className="pill" disabled={busy || !question.trim()}>
-              {busy ? 'Searching…' : 'Search'}
-            </button>
+            {busy ? (
+              <button type="button" className="pill pill-plain" onClick={cancel}>Cancel</button>
+            ) : (
+              <button type="submit" className="pill" disabled={!question.trim()}>Search</button>
+            )}
           </form>
 
           {!result && !busy && (

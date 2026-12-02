@@ -107,7 +107,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> with ActionState 
     final issue = store.issueById(widget.issueId);
     if (issue == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: pageBar(context, selfKey: 'issue:${widget.issueId}', selfLabel: 'Deleted issue', up: tabRootLink(issuesTab, 'All issues')),
         body: const PageHeader(title: 'This issue is gone.', lede: 'It may have been deleted by its owner.'),
       );
     }
@@ -133,25 +133,26 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> with ActionState 
       if (ok == true && context.mounted) Navigator.pop(context);
     }
 
-    Widget group(String key, String title, String chip, String empty) => Column(
+    Widget group(String key, String title, String empty) => Column(
           key: _groupKeys[key],
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionTitle(title, count: groups[key]!.length, trailing: HealthBadge(chip)),
+            SectionTitle(title, count: groups[key]!.length),
             if (groups[key]!.isEmpty) EmptyNote(empty) else CardColumn(children: [for (final t in groups[key]!) TaskCard(task: t)]),
           ],
         );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: pageBar(
+        context,
+        selfKey: 'issue:${issue.id}',
+        selfLabel: issue.title,
+        up: tabRootLink(issuesTab, 'All issues'),
         title: Text(issue.title, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(
-            tooltip: 'Edit issue',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => openIssueForm(context, issueId: issue.id),
-          ),
-          if (canDelete) IconButton(tooltip: 'Delete issue', icon: const Icon(Icons.delete_outline), onPressed: busy ? null : delete),
+          LabeledAction(icon: Icons.edit_outlined, label: 'Edit', onPressed: () => openIssueForm(context, issueId: issue.id)),
+          if (canDelete) LabeledAction(icon: Icons.delete_outline, label: 'Delete', danger: true, onPressed: busy ? null : delete),
+          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -222,8 +223,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> with ActionState 
             const SizedBox(height: 16),
             Row(children: [
               for (final (n, label, target) in [
-                (started, 'Covered', 'doing'),
-                (groups['todo']!.length, 'Thin', 'todo'),
+                (started, 'In progress or finished', 'doing'),
+                (groups['todo']!.length, 'To do', 'todo'),
                 (groups['unclaimed']!.length, 'Unclaimed', 'unclaimed'),
               ])
                 Expanded(
@@ -249,11 +250,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> with ActionState 
             ]),
           ]),
         ),
-        const SectionTitle("Who's on what.", subtitle: "Take a task and it's yours. After that, only you can change it."),
-        group('unclaimed', 'Unclaimed', 'Unclaimed', 'Nothing here. Every task has someone.'),
-        group('todo', 'To do', 'Thin', 'Nobody is waiting to start.'),
-        group('doing', 'Doing', 'Covered', 'Nothing underway yet.'),
-        group('done', 'Done', 'Covered', 'Nothing finished yet.'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+          child: Text("Take a task and it's yours. After that, only you can change it.",
+              style: TextStyle(color: Tones.of(context).muted, fontSize: 15)),
+        ),
+        group('unclaimed', 'Unclaimed', 'Nothing here. Every task has someone.'),
+        group('todo', 'To do', 'Nobody is waiting to start.'),
+        group('doing', 'In progress', 'Nothing underway yet.'),
+        group('done', 'Finished', 'Nothing finished yet.'),
         CommentsSection(
           collection: 'issueComments',
           parentField: 'issueId',
@@ -304,11 +309,11 @@ class _IssueFormScreenState extends State<IssueFormScreen> with ActionState {
           'status': _status,
           'dueDate': _dueDate,
         });
-        if (mounted) Navigator.pop(context);
+        if (mounted && stillWaiting) Navigator.pop(context);
       } else {
         final id = await api.createIssue(store.uid,
             title: _title.text.trim(), description: _description.text.trim(), status: _status, dueDate: _dueDate);
-        if (mounted) Navigator.pop(context, id);
+        if (mounted && stillWaiting) Navigator.pop(context, id);
       }
     });
   }
@@ -316,7 +321,7 @@ class _IssueFormScreenState extends State<IssueFormScreen> with ActionState {
   @override
   Widget build(BuildContext context) {
     final store = Store.of(context);
-    if (_isEdit && _issue == null) return Scaffold(appBar: AppBar(), body: const PageHeader(title: 'This issue is gone.'));
+    if (_isEdit && _issue == null) return Scaffold(appBar: pageBar(context, selfKey: 'issue-form', selfLabel: 'Edit issue'), body: const PageHeader(title: 'This issue is gone.'));
     final isOwner = !_isEdit || _issue!.ownerId == store.uid;
     return PopScope(
       canPop: false,
@@ -325,7 +330,7 @@ class _IssueFormScreenState extends State<IssueFormScreen> with ActionState {
         if (await _confirmDiscard() && context.mounted) Navigator.pop(context);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_isEdit ? 'Edit issue' : 'New issue')),
+        appBar: pageBar(context, selfKey: 'issue-form', selfLabel: _isEdit ? 'Edit issue' : 'New issue', title: Text(_isEdit ? 'Edit issue' : 'New issue')),
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [

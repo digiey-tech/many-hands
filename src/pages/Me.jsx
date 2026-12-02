@@ -31,6 +31,7 @@ export default function Me() {
         <div className="band-inner narrow stack-md">
           <DetailRows member={member} />
           <ThemeSwitch dark={dark} onToggle={toggle} />
+          <Link to="/shortcuts" className="textlink center">Keyboard shortcuts<Icons.chevron /></Link>
           {isAdmin && <Link to="/admin" className="textlink center">Open the admin page<Icons.chevron /></Link>}
         </div>
       </section>

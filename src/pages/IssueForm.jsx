@@ -43,13 +43,13 @@ export default function IssueForm() {
   const submit = (e) => {
     e.preventDefault();
     const values = { title: title.trim(), description: description.trim(), status, dueDate: dueDate || null };
-    run(async () => {
+    run(async (waiting) => {
       if (isEdit) {
         await updateIssue(issueId, values);
-        close();
+        if (waiting()) close();
       } else {
         const id = await createIssue(user.uid, values);
-        navigate(`/issues/${id}`);
+        if (waiting()) navigate(`/issues/${id}`);
       }
     });
   };

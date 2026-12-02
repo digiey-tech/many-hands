@@ -7,19 +7,22 @@ const tasks = (assigned, unassigned) => [
   ...Array(unassigned).fill({ assigneeId: null, status: 'todo' }),
 ];
 
-test('Orphaned when an issue has no tasks', () => {
-  assert.equal(issueHealth([]).label, 'Orphaned');
+test('No tasks when an issue has no tasks', () => {
+  assert.equal(issueHealth([]).label, 'No tasks');
 });
-test('Covered when every task has an assignee', () => {
-  assert.equal(issueHealth(tasks(3, 0)).label, 'Covered');
+test('No tasks covered when there are tasks but nobody has one', () => {
+  assert.equal(issueHealth(tasks(0, 2)).label, 'No tasks covered');
 });
-test('Thin when some are unassigned', () => {
-  assert.equal(issueHealth(tasks(3, 1)).label, 'Thin');
-  assert.equal(issueHealth(tasks(2, 2)).label, 'Thin');
+test('All tasks covered when every task has an assignee', () => {
+  assert.equal(issueHealth(tasks(3, 0)).label, 'All tasks covered');
 });
-test('At risk when most are unassigned', () => {
-  assert.equal(issueHealth(tasks(1, 2)).label, 'At risk');
-  assert.equal(issueHealth(tasks(0, 2)).label, 'At risk');
+test('Most tasks covered when some are unassigned', () => {
+  assert.equal(issueHealth(tasks(3, 1)).label, 'Most tasks covered');
+  assert.equal(issueHealth(tasks(2, 2)).label, 'Most tasks covered');
+});
+test('Few tasks covered when most are unassigned', () => {
+  assert.equal(issueHealth(tasks(1, 2)).label, 'Few tasks covered');
+  assert.equal(issueHealth(tasks(1, 3)).label, 'Few tasks covered');
 });
 test('groups unclaimed first, then by status', () => {
   const g = groupTasks([

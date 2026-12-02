@@ -24,7 +24,7 @@ import { appendSpeech } from '../lib/speech.js';
 export default function TaskForm() {
   const { issueId: routeIssueId, taskId } = useParams();
   const { user } = useAuth();
-  const { tasks, members, nameOf, activeTaskCount } = useData();
+  const { tasks, issues, members, nameOf, activeTaskCount } = useData();
   const navigate = useNavigate();
 
   const task = tasks.find((t) => t.id === taskId);
@@ -66,17 +66,19 @@ export default function TaskForm() {
   const requestClose = () =>
     dirty ? setDiscarding(true) : close();
 
-  // Only the assigned user can edit an existing task.
-  if (isEdit && task?.assigneeId !== user.uid) {
+  // Only the task's creator or the owner of its issue can edit an existing task. Holding it isn't enough.
+  const issueOwnerId = issues.find((i) => i.id === routeIssueId)?.ownerId;
+  const manages = task && (task.createdBy === user.uid || issueOwnerId === user.uid);
+  if (isEdit && !manages) {
     return (
       <Modal title="Edit task" onClose={close}>
         <FormHead title="Not yours to edit." />
 
         <div className="form">
           <LockNote>
-            {task?.assigneeId
-              ? `Only ${firstName(nameOf(task.assigneeId))} can edit this task.`
-              : 'Take this task first, then you can edit it.'}
+            {task
+              ? `Only ${firstName(nameOf(task.createdBy))}, who created this task, or the issue's owner, ${firstName(nameOf(issueOwnerId))}, can edit it.`
+              : 'This task is gone.'}
           </LockNote>
         </div>
       </Modal>
@@ -123,19 +125,19 @@ export default function TaskForm() {
       status: unassigned ? 'todo' : status,
     };
 
-    run(async () => {
+    run(async (waiting) => {
       if (isEdit) {
         await updateTask(taskId, values);
 
         // Return to the task details after saving.
-        close();
+        if (waiting()) close();
       } else {
         const id = await createTask(user.uid, {
           ...values,
           issueId: routeIssueId,
         });
 
-        navigate(`/issues/${routeIssueId}/tasks/${id}`);
+        if (waiting()) navigate(`/issues/${routeIssueId}/tasks/${id}`);
       }
     });
   };
@@ -149,7 +151,7 @@ export default function TaskForm() {
         title={isEdit ? 'Edit task.' : 'New task.'}
         subtitle={
           isEdit
-            ? "It's assigned to you, so it's yours to change."
+            ? (task.createdBy === user.uid ? 'You created this task, so you can change it.' : 'You own this issue, so you can change its tasks.')
             : 'Add something the group needs done.'
         }
       />
@@ -302,12 +304,11 @@ export default function TaskForm() {
 
         <p className="note-box">
           {unassigned ? (
-            'You can create a task for anyone. Whoever takes this one can then edit it, change its status, or delete it.'
+            'Whoever takes this task can update its status. Only you (its creator) and the issue owner can edit or delete it.'
           ) : (
             <>
-              You can create a task for anyone. Once it's saved,
-              only <strong>{holder}</strong> can edit it,
-              change its status, or delete it.
+              <strong>{holder === 'you' ? 'You' : holder}</strong> can update its status.
+              Only {isEdit && task.createdBy !== user.uid ? "the task's creator" : 'you (its creator)'} and the issue owner can edit or delete it.
             </>
           )}
         </p>

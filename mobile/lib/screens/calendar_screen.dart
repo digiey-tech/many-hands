@@ -66,7 +66,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final dayEntries = byDay[_selected] ?? const <_Entry>[];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Calendar')),
+      appBar: pageBar(context, selfKey: 'calendar', selfLabel: 'Calendar', title: const Text('Calendar')),
       body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
         const PageHeader(title: 'Calendar.', lede: "Every issue and task with a due date. Tap a day to see what's due."),
         Padding(

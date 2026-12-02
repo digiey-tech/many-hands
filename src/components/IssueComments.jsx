@@ -71,7 +71,7 @@ function IssueComment({ comment }) {
 
 export default function IssueComments({ issueId }) {
   const { user } = useAuth();
-  const comments = useIssueComments(issueId);
+  const { comments, error: loadError } = useIssueComments(issueId);
   const [draft, setDraft] = useState('');
   const { busy, error, run } = useAction();
 
@@ -92,6 +92,7 @@ export default function IssueComments({ issueId }) {
           <span className="muted">{count} {count === 1 ? 'comment' : 'comments'}</span>
         </div>
         <p className="muted-sm">Talk about this issue as a whole. For a single task, open the task and comment there.</p>
+        <ErrorNote>{loadError}</ErrorNote>
         {comments && count > 0 && (
           <ul className="comment-list">
             {comments.map((c) => <IssueComment key={c.id} comment={c} />)}
