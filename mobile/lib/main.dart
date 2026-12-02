@@ -340,6 +340,8 @@ class _ShellState extends State<Shell> implements ShellController {
           _tell(
             task == null
                 ? "You can't edit this task because it was deleted. Go back to the issue."
+                : task.createdBy == ownerId
+                ? "You can't edit this task. Only ${store.nameOf(ownerId)}, who created it and owns the issue, can."
                 : "You can't edit this task. Only ${store.nameOf(task.createdBy)} (who created it) or ${store.nameOf(ownerId)} (the issue's owner) can.",
           );
         }

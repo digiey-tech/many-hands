@@ -44,6 +44,7 @@ export default function Layout() {
     whoCanEditTask: (taskId) => {
       const { task, ownerId } = taskInfo(taskId);
       if (!task) return 'It may have been deleted.';
+      if (task.createdBy === ownerId) return `Only ${nameOf(ownerId)}, who created it and owns the issue, can edit it.`;
       return `Only ${nameOf(task.createdBy)} (who created it) or ${nameOf(ownerId)} (the issue's owner) can edit it.`;
     },
   });
