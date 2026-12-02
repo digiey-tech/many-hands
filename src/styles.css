@@ -151,8 +151,30 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav-link:hover { color: var(--ink); }
 .nav-link.active { color: var(--link); font-weight: 600; }
 .nav-link.active svg { stroke-width: 2.1; }
+/* Phones: 8 items (9 for admins) share the bar, so labels are a little smaller and never break mid-word. */
+.nav-label { white-space: nowrap; }
+@media (max-width: 899px) {
+  .sidebar { padding-left: var(--space-1); padding-right: var(--space-1); }
+  .nav-links { gap: 0; }
+  .nav-link { font-size: 9.5px; letter-spacing: -0.01em; }
+  .nav-links.has-9 .nav-link { font-size: 9px; }
+  /* Colour and a thicker icon mark the current page; bold would make long labels too wide. */
+  .nav-link.active { font-weight: 500; }
+}
+@media (max-width: 379px) {
+  .nav-link { font-size: 9px; }
+  .nav-links.has-9 .nav-link { font-size: 8.5px; }
+}
 .content { min-width: 0; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
 .loading { padding: var(--space-24) var(--space-6); text-align: center; color: var(--ink-2); }
+/* ---- Back and Up (src/lib/nav-history.jsx) ---- */
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--gutter) 0; }
+.page-nav-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); max-width: 100%; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--link); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.page-nav-link span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.page-nav-link:hover { background: var(--accent-soft); color: var(--link); text-decoration: none; }
+.page-nav-link svg { flex-shrink: 0; }
+.hero .page-nav { justify-content: center; padding: 0 0 var(--space-3); }
+.page-nav-panel { padding: 0; margin-bottom: calc(-1 * var(--space-4)); }
 /* ---- Keyboard shortcuts page ---- */
 .shortcut-list { display: flex; flex-direction: column; margin: 0; padding: var(--space-1) var(--space-5); border-radius: var(--radius-card-sm); background: var(--card-tint); }
 .shortcut-list > div { display: flex; align-items: center; gap: var(--space-5); min-height: 52px; }

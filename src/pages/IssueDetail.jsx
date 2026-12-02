@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useMatch, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
 import { groupTasks, healthSentence, issueHealth } from '../lib/health.js';
 import { adminDeleteIssue } from '../lib/api.js';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { HeldTaskCard, OpenTaskCard } from '../components/cards.jsx';
 import IssueComments from '../components/IssueComments.jsx';
@@ -54,9 +55,13 @@ export default function IssueDetail() {
   const { busy, error, run } = useAction();
 
   const issue = issues.find((i) => i.id === issueId);
+  // Only when the issue itself is on top: a task panel or the edit form over it names itself instead.
+  const onTop = Boolean(useMatch('/issues/:issueId'));
+  usePageLabel(onTop ? issue?.title : null);
   if (!issue) {
     return (
       <section className="hero">
+        <PageNav up={{ to: '/issues', label: 'All issues' }} />
         <h1 className="display-sm">This issue is gone.</h1>
         <p className="lede">It may have been deleted by its owner.</p>
         <Link to="/issues" className="textlink">Back to issues<Icons.chevron /></Link>
@@ -82,9 +87,9 @@ export default function IssueDetail() {
   return (
     <div className="issue-detail">
       <TopBar>
-        <Link to="/issues" className="topbar-back">‹ Issues</Link>
         <span className="topbar-title">{issue.title}</span>
       </TopBar>
+      {onTop && <PageNav up={{ to: '/issues', label: 'All issues' }} />}
 
       <section className="hero hero-issue enter">
         <h1 className="display-sm">{issue.title.replace(/[.!?]$/, '')}.</h1>

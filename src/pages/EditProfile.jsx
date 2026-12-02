@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { auth } from '../firebase.js';
 import { useAuth } from '../lib/auth.jsx';
 import { friendlyError, useAction } from '../lib/errors.js';
@@ -18,7 +19,8 @@ export default function EditProfile() {
   const [notice, setNotice] = useState('');
   const { busy, error, setError, run } = useAction();
 
-  const close = () => navigate('/me');
+  const close = useGoBack('/me');
+  usePageLabel('Edit profile');
 
   const submit = (e) => {
     e.preventDefault();

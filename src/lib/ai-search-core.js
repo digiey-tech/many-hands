@@ -97,6 +97,7 @@ export function searchInstructions({ communityName, today, meName, meKey }) {
     'Understand filters in plain language: unclaimed or needs someone, overdue (due before today and not done), due this week, someone\'s tasks, resolved, and so on.',
     'Return the keys of the matching items, most relevant first, at most 12 of each kind. Leave a list empty when nothing of that kind fits.',
     'answer: one to three short, friendly sentences that directly answer the question, with counts or names when useful.',
+    'In the answer, call issue statuses by the names people see: open is "Not started", in_progress is "In progress", resolved is "Resolved".',
     'In the answer, refer to items by their names and titles, never by their keys. If nothing matches, say so plainly and suggest a different search.',
   ].join('\n');
 }

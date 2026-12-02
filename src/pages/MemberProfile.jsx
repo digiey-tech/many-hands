@@ -2,6 +2,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { COMMUNITY_NAME } from '../firebase.config.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { IssueCard, MyTaskCard } from '../components/cards.jsx';
 import { Avatar, ErrorNote, Icons, LockNote, firstName } from '../components/ui.jsx';
@@ -35,11 +36,13 @@ export default function MemberProfile() {
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const member = memberById.get(memberId);
+  usePageLabel(member?.name);
 
   if (memberId === user.uid) return <Navigate to="/me" replace />;
   if (!member) {
     return (
       <section className="hero">
+        <PageNav up={{ to: '/members', label: 'All members' }} />
         <h1 className="display-sm">We can't find that member.</h1>
         <Link to="/members" className="textlink">Back to members<Icons.chevron /></Link>
       </section>
@@ -59,9 +62,9 @@ export default function MemberProfile() {
   return (
     <>
       <TopBar>
-        <Link to="/members" className="topbar-back">‹ Members</Link>
         <span className="topbar-title">{member.name}</span>
       </TopBar>
+      <PageNav up={{ to: '/members', label: 'All members' }} />
       <section className="hero enter">
         <Avatar id={member.id} name={member.name} size={96} />
         <h1 className="display">{member.name}.</h1>

@@ -5,6 +5,7 @@ import { useData } from '../lib/data.jsx';
 import { sendChatMessage, subscribeToConversation, subscribeToMessages } from '../lib/chat.js';
 import { friendlyError, useAction } from '../lib/errors.js';
 import { Avatar, ErrorNote, formatWhen } from '../components/ui.jsx';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { MAX_CHAT_MESSAGE_LENGTH } from '../lib/chat-contract.js';
 import VoiceField from '../components/VoiceField.jsx';
@@ -43,6 +44,7 @@ export default function Conversation() {
 
   const otherId = conversation?.participantIds?.find((id) => id !== user.uid);
   const otherName = otherId ? nameOf(otherId) : 'Community member';
+  usePageLabel(otherId ? `Chat with ${otherName}` : 'Conversation');
   const post = (event) => {
     event.preventDefault();
     run(async () => {
@@ -54,7 +56,8 @@ export default function Conversation() {
   if (loadError || conversation === null) {
     return (
       <>
-        <TopBar><Link to="/messages" className="topbar-back">‹ Messages</Link>Conversation</TopBar>
+        <TopBar>Conversation</TopBar>
+        <PageNav up={{ to: '/messages', label: 'Messages' }} />
         <section className="hero">
           <h1 className="display-sm">This conversation isn’t available.</h1>
           <p className="muted">{loadError || 'It may have been removed or you may not be a participant.'}</p>
@@ -67,9 +70,9 @@ export default function Conversation() {
   return (
     <>
       <TopBar>
-        <Link to="/messages" className="topbar-back">‹ Messages</Link>
         <span className="topbar-title">{conversation ? otherName : 'Conversation'}</span>
       </TopBar>
+      <PageNav up={{ to: '/messages', label: 'Messages' }} />
       <section className="band band-alt chat-band" aria-label={`Conversation with ${otherName}`}>
         <div className="band-inner chat-inner">
           {otherId && (

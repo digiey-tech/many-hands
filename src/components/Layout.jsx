@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavHistoryProvider } from '../lib/nav-history.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useData, useOnline } from '../lib/data.jsx';
 import { useTheme } from '../lib/theme.jsx';
@@ -7,16 +8,26 @@ import { useKeyboardShortcuts } from '../lib/shortcuts.js';
 import AssistantMount from '../assistant/index.jsx';
 import { Avatar, Icons, LoadProblem, Loading, Logo } from './ui.jsx';
 
+// The menu. also: other paths that belong to that section, so a menu item is always highlighted.
 const LINKS = [
   { to: '/', label: 'Home', icon: Icons.home, end: true },
   { to: '/issues', label: 'Issues', icon: Icons.issues },
+  { to: '/search', label: 'AI search', icon: Icons.search },
   { to: '/calendar', label: 'Calendar', icon: Icons.calendar },
   { to: '/members', label: 'Members', icon: Icons.members },
   { to: '/messages', label: 'Messages', icon: Icons.messages },
   { to: '/chat', label: 'Chat', icon: Icons.chat },
-  { to: '/me', label: 'Me', icon: Icons.me },
+  { to: '/me', label: 'Me', icon: Icons.me, also: ['/shortcuts'] },
 ];
 const ADMIN_LINK = { to: '/admin', label: 'Admin', icon: Icons.admin };
+
+// Which menu item a path belongs to: its own path, anything under it, or one of its also paths.
+const inSection = (link, pathname) => (link.end
+  ? pathname === link.to
+  : [link.to, ...(link.also || [])].some((p) => pathname === p || pathname.startsWith(`${p}/`)));
+export const sectionOf = (pathname) => [...LINKS, ADMIN_LINK].find((link) => inSection(link, pathname));
+// What Back calls a page that didn't name itself: its menu section.
+const defaultLabel = (pathname) => sectionOf(pathname)?.label || 'previous page';
 const ADMIN_LINKS = [...LINKS, ADMIN_LINK];
 
 // The menu, in order. Keyboard shortcuts 1-8 follow this order.
@@ -59,19 +70,24 @@ export default function Layout() {
   }, [page]);
 
   return (
+    <NavHistoryProvider defaultLabel={defaultLabel}>
     <div className="shell">
       <aside className="sidebar">
         <NavLink to="/" className="brand">
           <Logo size={30} />
           Many Hands
         </NavLink>
-        <nav aria-label="Main" className="nav-links" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
-          {links.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className="nav-link">
-              <Icon />
-              {label}
-            </NavLink>
-          ))}
+        <nav aria-label="Main" className={`nav-links${links.length > 8 ? ' has-9' : ''}`} style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
+          {links.map((link) => {
+            const active = sectionOf(pathname)?.to === link.to;
+            const Icon = link.icon;
+            return (
+              <NavLink key={link.to} to={link.to} className={`nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+                <Icon />
+                <span className="nav-label">{link.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
         <button type="button" className="sidebar-theme" role="switch" aria-checked={dark} onClick={toggle}>
           {dark ? <Icons.sun /> : <Icons.moon />}
@@ -95,6 +111,7 @@ export default function Layout() {
       </main>
       {!loading && <AssistantMount />}
     </div>
+    </NavHistoryProvider>
   );
 }
 

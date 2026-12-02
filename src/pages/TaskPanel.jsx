@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useMatch, useNavigate, useParams } from 'react-router-dom';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useComments, useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
@@ -115,14 +116,21 @@ export default function TaskPanel() {
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run } = useAction();
 
-  const close = () => navigate(`/issues/${issueId}`);
+  // After deleting, go to the task's issue. Esc or clicking outside goes back to where you came from.
+  const close = () => navigate(`/issues/${issueId}`, { replace: true });
+  const goBack = useGoBack(`/issues/${issueId}`);
   const task = tasks.find((t) => t.id === taskId);
   const issue = issues.find((i) => i.id === issueId);
+  // Only when the task itself is on top: the edit form over it names itself instead.
+  const onTop = Boolean(useMatch('/issues/:issueId/tasks/:taskId'));
+  usePageLabel(onTop ? task?.title : null);
+  const up = { to: `/issues/${issueId}`, label: `Issue (${issue?.title || 'this issue'})` };
 
   if (!task) {
     return (
-      <Modal title="Task" variant="panel" closeLabel="‹ Back" onClose={close}>
+      <Modal title="Task" variant="panel" closeLabel={null} onClose={goBack}>
         <div className="panel-body gone">
+          <PageNav up={up} />
           <h1>This task is gone.</h1>
           <p className="muted">It's no longer on the board.</p>
         </div>
@@ -153,8 +161,9 @@ export default function TaskPanel() {
   });
 
   return (
-    <Modal title={task.title} variant="panel" closeLabel="‹ Back" onClose={close}>
+    <Modal title={task.title} variant="panel" closeLabel={null} onClose={goBack}>
       <div className="panel-body">
+        {onTop && <PageNav up={up} className="page-nav-panel" />}
         <section aria-label="Task" className="stack">
           <div className="row-badges">
             <StatusBadge status={task.status} />

@@ -1,6 +1,7 @@
 
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
@@ -55,12 +56,8 @@ export default function TaskForm() {
   const [discarding, setDiscarding] = useState(false);
   const dirty = hasUnsavedChanges(initial, current);
 
-  const close = () =>
-    navigate(
-      isEdit
-        ? `/issues/${routeIssueId}/tasks/${taskId}`
-        : `/issues/${routeIssueId}`
-    );
+  const close = useGoBack(isEdit ? `/issues/${routeIssueId}/tasks/${taskId}` : `/issues/${routeIssueId}`);
+  usePageLabel(isEdit ? 'Edit task' : 'New task');
 
   // Warn users before discarding unsaved changes.
   const requestClose = () =>
@@ -137,7 +134,7 @@ export default function TaskForm() {
           issueId: routeIssueId,
         });
 
-        if (waiting()) navigate(`/issues/${routeIssueId}/tasks/${id}`);
+        if (waiting()) navigate(`/issues/${routeIssueId}/tasks/${id}`, { replace: true });
       }
     });
   };

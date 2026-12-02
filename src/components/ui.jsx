@@ -3,7 +3,7 @@ import { formatDue, isOverdue } from '../lib/dates.js';
 import { PHONE_PATTERN, PHONE_PLACEHOLDER, formatPhone } from '../lib/phone.js';
 
 export const TASK_STATUS = { todo: 'To do', doing: 'In progress', done: 'Finished' };
-export const ISSUE_STATUS = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
+export const ISSUE_STATUS = { open: 'Not started', in_progress: 'In progress', resolved: 'Resolved' };
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0];
 
@@ -30,6 +30,7 @@ const svgProps = {
 };
 
 export const Icons = {
+  search: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z" /><path d="M18 13l.9 2.1L21 16l-2.1.9L18 19l-.9-2.1L15 16l2.1-.9z" /></svg>),
   home: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></svg>),
   issues: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>),
   members: (p) => (<svg width="24" height="24" strokeWidth="1.8" {...svgProps} {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.6c2.4.3 4.2 2 5 5.4" /></svg>),
@@ -290,7 +291,7 @@ export function Modal({ title, variant = 'form', closeLabel = 'Cancel', onClose,
     >
       <div className="modal-inner">
         <header className="modal-bar">
-          <button type="button" className="modal-close" onClick={onClose}>{closeLabel}</button>
+          {closeLabel ? <button type="button" className="modal-close" onClick={onClose}>{closeLabel}</button> : <span className="modal-spacer" aria-hidden="true" />}
           <span id={titleId} className="modal-title">{title}</span>
           <span className="modal-spacer" aria-hidden="true" />
         </header>

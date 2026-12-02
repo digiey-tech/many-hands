@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useData } from '../lib/data.jsx';
 import { useAction } from '../lib/errors.js';
@@ -28,7 +29,8 @@ export default function IssueForm() {
   const [discarding, setDiscarding] = useState(false);
   const dirty = hasUnsavedChanges(initial, { title, description, status, dueDate });
 
-  const close = () => navigate(isEdit ? `/issues/${issueId}` : '/issues');
+  const close = useGoBack(isEdit ? `/issues/${issueId}` : '/issues');
+  usePageLabel(isEdit ? 'Edit issue' : 'New issue');
   // Cancel, Esc and a backdrop click all come through here. A successful save calls close() directly.
   const requestClose = () => (dirty ? setDiscarding(true) : close());
 
@@ -49,7 +51,7 @@ export default function IssueForm() {
         if (waiting()) close();
       } else {
         const id = await createIssue(user.uid, values);
-        if (waiting()) navigate(`/issues/${id}`);
+        if (waiting()) navigate(`/issues/${id}`, { replace: true });
       }
     });
   };

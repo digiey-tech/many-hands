@@ -12,6 +12,7 @@ import {
   subscribeToRoomMessages,
 } from '../lib/public-chat.js';
 import { Avatar, ConfirmRow, ErrorNote, formatWhen } from '../components/ui.jsx';
+import { PageNav, useGoBack, usePageLabel } from '../lib/nav-history.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import VoiceField from '../components/VoiceField.jsx';
 import { appendSpeech } from '../lib/speech.js';
@@ -101,10 +102,13 @@ export default function ChatRoom() {
     if (waiting()) navigate('/chat');
   });
 
+  usePageLabel(room ? `#${room.name}` : 'Chat room');
+
   if (loadError || room === null) {
     return (
       <>
-        <TopBar><Link to="/chat" className="topbar-back">‹ Chat</Link>Room</TopBar>
+        <TopBar>Room</TopBar>
+        <PageNav up={{ to: '/chat', label: 'Chat' }} />
         <section className="hero">
           <h1 className="display-sm">This room isn’t available.</h1>
           <p className="muted">{loadError || 'It may have been closed by the person who started it.'}</p>
@@ -120,9 +124,9 @@ export default function ChatRoom() {
   return (
     <>
       <TopBar>
-        <Link to="/chat" className="topbar-back">‹ Chat</Link>
         <span className="topbar-title">{roomName}</span>
       </TopBar>
+      <PageNav up={{ to: '/chat', label: 'Chat' }} />
       <section className="band band-alt chat-band" aria-label={`Chat room ${room?.name || ''}`}>
         <div className="band-inner chat-inner">
           {room && (

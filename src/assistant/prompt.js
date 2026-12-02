@@ -2,7 +2,7 @@
 import { issueHealth } from '../lib/health.js';
 import { TASK_STATUS } from './tools.js';
 
-const ISSUE_STATUS = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' };
+const ISSUE_STATUS = { open: 'Not started', in_progress: 'In progress', resolved: 'Resolved' };
 const PROMPT_DATA_LIMIT = 12000;
 const REQUEST_CHAR_LIMIT = 22000;
 const HISTORY_LIMIT = 24;

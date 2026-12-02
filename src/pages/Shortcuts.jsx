@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
+import { PageNav, usePageLabel } from '../lib/nav-history.jsx';
 import { ACTION_SHORTCUTS } from '../lib/shortcuts.js';
 import { menuLinks } from '../components/Layout.jsx';
 import { TopBar } from '../components/Layout.jsx';
@@ -16,13 +16,14 @@ function Keys({ keys }) {
 
 export default function Shortcuts() {
   const { isAdmin } = useAuth();
+  usePageLabel('Keyboard shortcuts');
   const pages = menuLinks(isAdmin).map((link, i) => ({ keys: [String(i + 1)], label: `Go to ${link.label}` }));
   return (
     <>
       <TopBar>
-        <Link to="/me" className="topbar-back">‹ Me</Link>
         <span className="topbar-title">Keyboard shortcuts</span>
       </TopBar>
+      <PageNav up={{ to: '/me', label: 'Me' }} />
       <section className="hero enter">
         <h1 className="display">Keyboard shortcuts.</h1>
         <p className="lede">Press a key to jump straight there. Shortcuts work whenever you're not typing in a box.</p>
